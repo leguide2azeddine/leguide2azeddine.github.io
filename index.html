@@ -74,6 +74,7 @@ label.btn{display:inline-block}
 @media print{.bhw .p:not(.on){display:none}.bhw .p.on{background:none!important;color:#000!important;border:1.5px solid #000}}
 @media print{textarea::placeholder{color:transparent}}
 .rk-card{border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0;background:var(--sf)}.rk-t{font-weight:700;margin-bottom:6px}.rk-g{font-style:italic;margin:10px 0 4px;padding-top:6px;border-top:1px solid var(--bd)}.rk{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:6px 4px;cursor:pointer;color:var(--tx);font:inherit;line-height:1.35}.rk .rc{width:15px;height:15px;border:2px solid var(--mu);border-radius:50%;flex:none;margin-top:2px}.rk.on .rc{background:var(--ac);border-color:var(--ac)}.rk.on{font-weight:600}.rk:hover{background:var(--bg)}.rk-card textarea{width:100%;min-height:64px;box-sizing:border-box}
+.btn.dng{border-color:#b91c1c;color:#b91c1c}.btn.dng.arm{background:#b91c1c;color:#fff;border-color:#b91c1c}
 </style></head><body>
 <header><div class="hr"><div><button class="btn g" id="langBtn" type="button"></button><h1 id="ttl"></h1><p id="sub"></p></div>
 <div class="row"><span id="hb" style="display:none"><button class="btn g" data-act="home" id="shHome"></button><button class="btn g" data-act="save" id="shSave"></button><label class="btn g"><span id="shRs"></span><input type="file" id="rs" accept=".json" hidden></label><button class="btn g" data-act="csv" id="shCsv"></button></span><button class="btn g" data-act="theme" id="shTheme"></button></div></div></header>
@@ -486,7 +487,7 @@ function render0(){
  if(!P){app.innerHTML=home();return}
  const s=cs();
  let h=`<div class="card noprint"><div class="row"><select id="sel" aria-label="${TX.stuL}"><option value="">${TX.selStu}</option>${S.st.map(x=>`<option value="${x.id}"${x.id==S.cur?" selected":""}>${esc(x.name)}</option>`).join("")}</select>
- <input id="nn" placeholder="${LP.ln}"><input id="nf" placeholder="${LP.fn}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" aria-label="${TX.sxN}"><option value="">${TX.sxN}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select><button class="btn" data-act="add">${TX.addStu}</button></div></div>`;
+ <input id="nn" placeholder="${LP.ln}"><input id="nf" placeholder="${LP.fn}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" aria-label="${TX.sxN}"><option value="">${TX.sxN}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select><button class="btn" data-act="add">${TX.addStu}</button></div>${dmBar(s)}</div>`;
  if(S.view=="p"){app.innerHTML=profile();bind();return}
  if(!s){app.innerHTML=h+`<div class="card"><b>${TX.wT}</b><p class="lab">${TX.wP}</p></div>`;bind();return}
  if(S.view=="i"){h+=piView(s);app.innerHTML=h;bind();return}
@@ -943,6 +944,26 @@ EV(document,"click",e=>{const t=e.target.closest("button");if(!t||!P)return;cons
   try{navigator.clipboard.writeText(txt)}catch(er){}t.textContent=BT.cpd}});
 EV(document,"change",e=>{const t=e.target;if(!t.dataset||t.dataset.ro==null||!P)return;const s=cs();if(!s)return;const h=bh0(s);h.k=h.k||{};const o=h.k[t.dataset.ro]=h.k[t.dataset.ro]||{b:{},m:{}};o.o=t.value;save();render()});
 
+
+/* ===== Suppression : élève complet ou seulement une section (avec confirmation en 2 clics) ===== */
+const DM={"sd": "Supprimer l’élève", "cs": "Confirmer : supprimer {n} et toutes ses données", "cn": "Annuler", "mn": "Effacer des données…", "ph": "Effacer des données de {n} (l’élève est conservé)", "wn": "Action définitive : pensez à utiliser « Sauvegarder » avant. Les habiletés liées au bilan global réapparaissent dans le bulletin tant que le bilan n’est pas effacé.", "ef": "Effacer", "cc": "Confirmer : effacer {x}", "done": "✓ Effacé pour {n} : {x}.", "sdone": "✓ {n} et toutes ses données ont été supprimés."},DMI=[["bilan", "le bilan global"], ["profil", "le profil capacités / soutiens"], ["bulletin", "le bulletin (grilles et synthèse)"], ["pi", "le plan d’intervention"], ["fiche", "la fiche d’informations générales"]];
+let dmOpen=false,dArm="",dArmId="",dMsg="";
+function dmBar(s){const T=DM;
+ if(!s)return dMsg?`<div class="lab" style="margin-top:6px;color:var(--A)"><b>${esc(dMsg)}</b></div>`:"";
+ if(dArmId!==s.id){dArm="";dArmId=s.id}
+ const nm=esc(nameOf(s)||s.name);
+ let o=`<div class="row" style="margin-top:8px"><button class="btn g dng${delArm?" arm":""}" data-sdel="1">${delArm?T.cs.replace("{n}",nm):T.sd}</button>${delArm?`<button class="btn g" data-dcancel="1">${T.cn}</button>`:""}<button class="btn g" data-dmenu="1">${T.mn}${dmOpen?" ▴":" ▾"}</button></div>`;
+ if(dmOpen)o+=`<div class="rk-card" style="margin-top:8px"><div class="rk-t">${T.ph.replace("{n}",nm)}</div><div class="lab">${T.wn}</div><div class="row" style="margin-top:6px">${DMI.map(([k,l])=>`<button class="btn g dng${dArm==k?" arm":""}" data-dclr="${k}">${dArm==k?T.cc.replace("{x}",l):T.ef+" "+l}</button>`).join("")}${dArm?`<button class="btn g" data-dcancel="1">${T.cn}</button>`:""}</div></div>`;
+ if(dMsg)o+=`<div class="lab" style="margin-top:6px;color:var(--A)"><b>${esc(dMsg)}</b></div>`;
+ return o}
+function clearData(s,k){if(k=="bilan"){s.bf={};delete s.bh}else if(k=="profil"){delete s.pf}else if(k=="bulletin"){s.r={};s.cm={}}else if(k=="pi"){delete s.pl}else if(k=="fiche"){delete s.fi}}
+EV(document,"click",e=>{const t=e.target.closest("button");if(!t||!P)return;const d=t.dataset;
+ if(d.dmenu){dmOpen=!dmOpen;dArm="";delArm=false;dMsg="";render();return}
+ if(d.dcancel){dArm="";delArm=false;render();return}
+ const s=cs();if(!s||(!d.sdel&&!d.dclr))return;const nm=nameOf(s)||s.name;
+ if(d.sdel){dArm="";dMsg="";if(!delArm){delArm=true;render();return}S.st=S.st.filter(x=>x.id!==s.id);S.cur=null;delArm=false;dmOpen=false;dMsg=DM.sdone.replace("{n}",nm);save();render();return}
+ if(d.dclr){delArm=false;dMsg="";if(dArm!==d.dclr){dArm=d.dclr;render();return}const l=(DMI.find(x=>x[0]==d.dclr)||[0,d.dclr])[1];clearData(s,d.dclr);dArm="";dMsg=DM.done.replace("{n}",nm).replace("{x}",l);save();render()}});
+
 render();
 
 
@@ -1349,7 +1370,7 @@ function render0(){
  if(!P){app.innerHTML=home();return}
  const s=cs();
  let h=`<div class="card noprint"><div class="row"><select id="sel" aria-label="${TX.stuL}"><option value="">${TX.selStu}</option>${S.st.map(x=>`<option value="${x.id}"${x.id==S.cur?" selected":""}>${esc(x.name)}</option>`).join("")}</select>
- <input id="nn" placeholder="${LP.ln}"><input id="nf" placeholder="${LP.fn}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" aria-label="${TX.sxN}"><option value="">${TX.sxN}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select><button class="btn" data-act="add">${TX.addStu}</button></div></div>`;
+ <input id="nn" placeholder="${LP.ln}"><input id="nf" placeholder="${LP.fn}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" aria-label="${TX.sxN}"><option value="">${TX.sxN}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select><button class="btn" data-act="add">${TX.addStu}</button></div>${dmBar(s)}</div>`;
  if(S.view=="p"){app.innerHTML=profile();bind();return}
  if(!s){app.innerHTML=h+`<div class="card"><b>${TX.wT}</b><p class="lab">${TX.wP}</p></div>`;bind();return}
  if(S.view=="i"){h+=piView(s);app.innerHTML=h;bind();return}
@@ -1807,6 +1828,26 @@ EV(document,"click",e=>{const t=e.target.closest("button");if(!t||!P)return;cons
  if(d.rcopy){const m=BHM.find(x=>x.k==d.rcopy),dd=bhK(bhR(s),m.k),txt=m.t+" – "+BT.obs+"\n"+bhItems(m,dd).map(x=>"• "+x.t).join("\n")+(dd.o?"\n"+BT.oth+" : "+dd.o:"")+(dd.f!=null?"\n"+BT.fq+" : "+BT.F[dd.f]:"")+(Object.keys(dd.m||{}).length?"\n"+BT.ms+" :\n"+Object.keys(dd.m).map(k=>"• "+m.m[k]).join("\n"):"");
   try{navigator.clipboard.writeText(txt)}catch(er){}t.textContent=BT.cpd}});
 EV(document,"change",e=>{const t=e.target;if(!t.dataset||t.dataset.ro==null||!P)return;const s=cs();if(!s)return;const h=bh0(s);h.k=h.k||{};const o=h.k[t.dataset.ro]=h.k[t.dataset.ro]||{b:{},m:{}};o.o=t.value;save();render()});
+
+
+/* ===== Suppression : élève complet ou seulement une section (avec confirmation en 2 clics) ===== */
+const DM={"sd": "Delete student", "cs": "Confirm: delete {n} and all their data", "cn": "Cancel", "mn": "Erase data…", "ph": "Erase data for {n} (the student is kept)", "wn": "Permanent action: use “Save” first. Skills linked to the global assessment reappear in the report card until the assessment is erased.", "ef": "Erase", "cc": "Confirm: erase {x}", "done": "✓ Erased for {n}: {x}.", "sdone": "✓ {n} and all their data were deleted."},DMI=[["bilan", "the global assessment"], ["profil", "the capacities / supports profile"], ["bulletin", "the report card (grids and summary)"], ["pi", "the intervention plan"], ["fiche", "the general information sheet"]];
+let dmOpen=false,dArm="",dArmId="",dMsg="";
+function dmBar(s){const T=DM;
+ if(!s)return dMsg?`<div class="lab" style="margin-top:6px;color:var(--A)"><b>${esc(dMsg)}</b></div>`:"";
+ if(dArmId!==s.id){dArm="";dArmId=s.id}
+ const nm=esc(nameOf(s)||s.name);
+ let o=`<div class="row" style="margin-top:8px"><button class="btn g dng${delArm?" arm":""}" data-sdel="1">${delArm?T.cs.replace("{n}",nm):T.sd}</button>${delArm?`<button class="btn g" data-dcancel="1">${T.cn}</button>`:""}<button class="btn g" data-dmenu="1">${T.mn}${dmOpen?" ▴":" ▾"}</button></div>`;
+ if(dmOpen)o+=`<div class="rk-card" style="margin-top:8px"><div class="rk-t">${T.ph.replace("{n}",nm)}</div><div class="lab">${T.wn}</div><div class="row" style="margin-top:6px">${DMI.map(([k,l])=>`<button class="btn g dng${dArm==k?" arm":""}" data-dclr="${k}">${dArm==k?T.cc.replace("{x}",l):T.ef+" "+l}</button>`).join("")}${dArm?`<button class="btn g" data-dcancel="1">${T.cn}</button>`:""}</div></div>`;
+ if(dMsg)o+=`<div class="lab" style="margin-top:6px;color:var(--A)"><b>${esc(dMsg)}</b></div>`;
+ return o}
+function clearData(s,k){if(k=="bilan"){s.bf={};delete s.bh}else if(k=="profil"){delete s.pf}else if(k=="bulletin"){s.r={};s.cm={}}else if(k=="pi"){delete s.pl}else if(k=="fiche"){delete s.fi}}
+EV(document,"click",e=>{const t=e.target.closest("button");if(!t||!P)return;const d=t.dataset;
+ if(d.dmenu){dmOpen=!dmOpen;dArm="";delArm=false;dMsg="";render();return}
+ if(d.dcancel){dArm="";delArm=false;render();return}
+ const s=cs();if(!s||(!d.sdel&&!d.dclr))return;const nm=nameOf(s)||s.name;
+ if(d.sdel){dArm="";dMsg="";if(!delArm){delArm=true;render();return}S.st=S.st.filter(x=>x.id!==s.id);S.cur=null;delArm=false;dmOpen=false;dMsg=DM.sdone.replace("{n}",nm);save();render();return}
+ if(d.dclr){delArm=false;dMsg="";if(dArm!==d.dclr){dArm=d.dclr;render();return}const l=(DMI.find(x=>x[0]==d.dclr)||[0,d.dclr])[1];clearData(s,d.dclr);dArm="";dMsg=DM.done.replace("{n}",nm).replace("{x}",l);save();render()}});
 
 render();
 
