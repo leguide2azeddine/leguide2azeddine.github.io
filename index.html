@@ -181,7 +181,7 @@ TX.dNeed=(n,l)=>`${n} doit être capable ${l}.`;
 TX.dQuote=(n,t)=>`${n} doit travailler : «${t}».`;
 TX.d3n=n=>`${n} doit poursuivre le développement de ses acquis et les transférer dans de nouveaux contextes.`;
 TX.pre=x=>(/^[aeiouhàâéèêîïôûœ]/i.test(x)?"d’":"de ")+x;
-TX.gx=(t,sx)=>{if(sx!="F")return t;return t.replace(/s’il y a lieu/g,"\u0001").replace(/\b([Ii])l (?=est temps|faut|y a|s’agit)/g,"$1\u0002 ").replace(/\b(qu|lorsqu)’il\b/g,"$1’elle").replace(/\bs’il\b/g,"si elle").replace(/\bil\b/g,"elle").replace(/\bIl\b/g,"Elle").replace(/\bcompris\b/g,"comprise").replace(/\bseul\b/g,"seule").replace(/\battentif\b/g,"attentive").replace(/\b(menacé|intimidé|déplacé)\b/g,"$1e").replace(/\u0001/g,"s’il y a lieu").replace(/([Ii])\u0002/g,"$1l")};
+TX.gx=(t,sx)=>{if(sx!="F")return t;return t.replace(/s’il y a lieu/g,"\u0001").replace(/\b([Ii])l (?=est temps|faut|y a|s’agit|serait|est pertinent|est nécessaire|convient|importe)/g,"$1\u0002 ").replace(/\b(qu|lorsqu)’il\b/g,"$1’elle").replace(/\bs’il\b/g,"si elle").replace(/\bil\b/g,"elle").replace(/\bIl\b/g,"Elle").replace(/\bcompris\b/g,"comprise").replace(/\bseul\b/g,"seule").replace(/\battentif\b/g,"attentive").replace(/\b(menacé|intimidé|déplacé)\b/g,"$1e").replace(/\u0001/g,"s’il y a lieu").replace(/([Ii])\u0002/g,"$1l")};
 TX.inf=(t,KV)=>{
  const EXC={va:"aller",fait:"faire",dit:"dire",redit:"redire",refait:"refaire",prend:"prendre",a:"avoir",est:"être",peut:"pouvoir",voit:"voir",court:"courir",suit:"suivre",met:"mettre",écrit:"écrire",décrit:"décrire",produit:"produire",vit:"vivre",offre:"offrir",ouvre:"ouvrir",découvre:"découvrir",reçoit:"recevoir",résout:"résoudre",poursuit:"poursuivre",sert:"servir",meut:"mouvoir",essaie:"essayer",atteint:"atteindre",recourt:"recourir",interrompt:"interrompre",sent:"sentir",sourit:"sourire",rit:"rire",reconnaît:"reconnaître",connaît:"connaître",répète:"répéter",procède:"procéder",persévère:"persévérer",interprète:"interpréter",suggère:"suggérer",intègre:"intégrer",modèle:"modeler",lève:"lever",relève:"relever",repère:"repérer",réfère:"référer",jette:"jeter",complète:"compléter",émet:"émettre",tolère:"tolérer",accueille:"accueillir",feuillette:"feuilleter"};
  const vb=w=>{w=w.toLowerCase();if(EXC[w])return EXC[w];if(/ient$/.test(w))return w.slice(0,-4)+"enir";if(/nd$/.test(w))return w+"re";if(/met$/.test(w))return w+"tre";if(/aît$/.test(w))return w.slice(0,-3)+"aître";if(/(uit|crit)$/.test(w))return w.slice(0,-1)+"re";if(/it$/.test(w))return w.slice(0,-1)+"r";if(/e$/.test(w))return w+"r";return null};
@@ -491,41 +491,94 @@ function portrait(R,ranks){const groups=new Map();for(const o of R){if(!groups.h
  const lvl=ordinal(profiles,ranks)||0;
  const supports=[...groups.values()].map(a=>ordinal(a.map(o=>o.v),["A","B","C","D"],true));
  return {lvl,sup:ordinal(supports,["A","B","C","D"],true)||"–",profiles};}
-function reportNarrative(s,R,NL,fr){
- const nm=fr?"L’élève":"The student", pr=s.sx==="F"?(fr?"Elle":"She"):s.sx==="M"?(fr?"Il":"He"):nm;
- const g=t=>TXN.ag(TX.gx(t,s.sx),s.sx), order=["A","B","C","D"];
- const unique=R.filter((o,i)=>R.findIndex(p=>p.t===o.t)===i);
- const ranked=unique.slice().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||b.l-a.l);
- const tail=v=>NL?(fr?{A:" avec aisance",B:" avec peu de difficultés",C:" avec certaines difficultés",D:" avec beaucoup de difficultés"}:{A:" with ease",B:" with little difficulty",C:" with some difficulty",D:" with considerable difficulty"})[v]:(fr?{A:" sans soutien",B:" avec un soutien occasionnel",C:" avec un soutien fréquent",D:" avec un soutien constant"}:{A:" independently",B:" with occasional support",C:" with frequent support",D:" with constant support"})[v];
- const phrase=o=>lc(fiTrim(o.t)||clean(o.t));
- const sentence=(o,subject)=>subject+" "+phrase(o)+tail(o.v)+".";
- if(!ranked.length)return {fb:"",db:""};
- const strong=ranked[0], second=ranked.find(o=>o!==strong&&o.c!==strong.c&&o.v===strong.v)||ranked.find(o=>o!==strong&&"AB".includes(o.v));
- let fb=sentence(strong,nm);
- if(second)fb+=" "+(fr?"De plus, ":"In addition, ")+(pr===nm?(fr?"l’élève":"the student"):pr.toLowerCase())+" "+phrase(second)+tail(second.v)+".";
- const weak=ranked.slice().reverse().find(o=>o!==strong&&"CD".includes(o.v))||("CD".includes(strong.v)?strong:null);
- let db="";
- if(weak){db=(fr?"Un aspect à travailler concerne cette habileté : « ":"One area to work on is this skill: “")+phrase(weak)+(fr?" ». ":"”. ");
- db+=NL?(fr?"Il serait pertinent de poursuivre les occasions de la pratiquer.":"Further opportunities to practise this skill would be helpful."):(fr?"L’objectif sera de réduire progressivement le soutien nécessaire, selon les possibilités de l’élève.":"The goal will be to gradually reduce the support needed, as appropriate for the student.");
- }else if(!NL){db=fr?"Le prochain défi sera de consolider ces habiletés dans d’autres situations, en maintenant le soutien adapté aux besoins de l’élève.":"The next challenge will be to consolidate these skills in other situations, with support adapted to the student’s needs.";}
- return {fb:g(fb),db:g(db)};
+function preNarrative(R,fr){
+ if(!R.length)return {fb:'',db:'',general:''};
+ const rank={A:0,B:1,C:2,D:3};
+ const clean=o=>String(o.t).replace(/\s*\(ex\.[\s\S]*$/i,'').replace(/[.;,]+$/,'').trim();
+ const priority=o=>/danger|sécur|toilet|hygiène|besoin|consigne|émotion|calm|aide|équilibre|déplac|safe|need|instruction|emotion|help|balance|walk/i.test(o.t)?1:0;
+ const unique=a=>a.filter((o,i)=>a.findIndex(x=>clean(x)===clean(o))===i);
+ const best=unique(R).sort((a,b)=>rank[a.v]-rank[b.v]||priority(b)-priority(a));
+ const a=best[0],b=best.find(o=>o.c!==a.c&&rank[o.v]<=rank[a.v]+1);
+ const weak=unique(R.filter(o=>rank[o.v]>=2)).sort((a,b)=>priority(b)-priority(a)||rank[b.v]-rank[a.v]);
+ const w=weak[0],z=w&&weak.find(o=>o.c!==w.c);
+ const low=t=>t.charAt(0).toLowerCase()+t.slice(1);
+ const difficulty=fr?{A:'avec aisance',B:'avec peu de difficultés',C:'malgré certaines difficultés',D:'avec beaucoup de difficultés'}:{A:'with ease',B:'with little difficulty',C:'with some difficulty',D:'with considerable difficulty'};
+ const clause=o=>low(clean(o));
+ const enClause=o=>clause(o).replace(/^(\w+)(.*)$/,(_,v,rest)=>v+rest);
+ const action=o=>fr?clause(o):enClause(o);
+ const fb=fr?`L’élève ${action(a)} ${difficulty[a.v]}.`+(b?` Dans un autre aspect de ce domaine, l’élève ${action(b)} ${difficulty[b.v]}.`:''):`The student ${action(a)} ${difficulty[a.v]}.`+(b?` In another aspect of this area, the student ${action(b)} ${difficulty[b.v]}.`:'');
+ const db=w?(fr?`${TX.inf(action(w),KV())?"Développer davantage son aisance pour "+TX.inf(action(w),KV()):"Réduire les difficultés rencontrées lorsque l’élève "+action(w)}.`+(z?` ${TX.inf(action(z),KV())?"Un accompagnement ciblé pourrait également consolider sa capacité à "+TX.inf(action(z),KV()):"Un accompagnement ciblé pourrait aussi favoriser la réussite lorsque l’élève "+action(z)}.`:''):`A priority is to provide suitable opportunities to reduce difficulties when the student ${action(w)}.`+(z?` Targeted practice could also help when the student ${action(z)}.`:'')):(fr?'Encourager la réutilisation des habiletés observées dans des situations variées.':'Encourage the use of observed skills in varied situations.');
+ const general=fr?(weak.length?'Les observations témoignent de capacités déjà présentes, mais leur réalisation demeure plus exigeante dans certaines activités.':'Les observations mettent en évidence des habiletés réalisées avec aisance ou peu de difficultés.'):(weak.length?'The observations show demonstrated abilities, although some activities remain more challenging.':'The observations highlight skills performed with ease or little difficulty.');
+ return {fb,db,general};
+}
+function reportNarrative(s,R,NL,fr,K,ci){
+ if(NL){const a=preNarrative(R,fr);return {...a,fb:reportGender(a.fb,s.sx),db:reportGender(a.db,s.sx)};}
+ const nm=fr?'L’élève':'The student', pron=s.sx==='F'?(fr?'elle':'she'):s.sx==='M'?(fr?'il':'he'):(fr?'l’élève':'the student');
+ const order=['A','B','C','D'], uniq=a=>a.filter((o,i)=>a.findIndex(p=>p.t===o.t)===i);
+ const phrase=o=>{let t=String(o.t).split('‖')[0].trim().replace(/\s*[.;,]+$/,'');if(!t)return '';return t[0].toLowerCase()+t.slice(1)};
+ // Functional priorities are editorial heuristics, not official evaluation weights.
+ const priority=o=>{const t=o.t.toLowerCase();let n=0;
+ if(/besoin|refus|douleur|danger|sécur|urgence|aide|consigne|hygiène|toilette|aliment|boire|émotion|calmer|need|refus|pain|danger|safe|emergency|help|instruction|hygiene|toilet|eat|drink|emotion|calm/.test(t))n+=4;
+ if(/communi|message|choix|routine|autonom|attention|particip|interaction|respect|choice|independen|interact/.test(t))n+=2;
+ return n};
+ const tail=v=>NL?(fr?{A:'avec aisance',B:'avec très peu de difficultés',C:'avec certaines difficultés',D:'avec beaucoup de difficultés'}:{A:'with ease',B:'with very little difficulty',C:'with some difficulty',D:'with considerable difficulty'})[v]:(fr?{A:'sans soutien',B:'avec un soutien occasionnel',C:'avec un soutien fréquent',D:'avec un soutien constant'}:{A:'independently',B:'with occasional support',C:'with frequent support',D:'with constant support'})[v];
+ const ranked=uniq(R).sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||priority(b)-priority(a)||(!NL?a.l-b.l:0));
+ if(!ranked.length)return {fb:'',db:''};
+ const first=ranked[0], second=ranked.find(o=>o!==first&&o.c!==first.c&&order.indexOf(o.v)<=Math.max(1,order.indexOf(first.v)))||ranked.find(o=>o!==first&&order.indexOf(o.v)<=Math.max(1,order.indexOf(first.v)));
+ const cap=t=>t[0].toUpperCase()+t.slice(1);
+ const clause=(o,subject)=>subject+' '+phrase(o);
+ let fb=cap(tail(first.v))+', '+clause(first,fr?'l’élève':'the student')+'.';
+ if(second)fb+=' '+(fr?'De plus, ':'In addition, ')+clause(second,pron)+' '+tail(second.v)+'.';
+ const all=[];K.L.forEach((items,l)=>items.forEach((x,i)=>{const v=RV(s,ci+'.'+l+'.'+i);if(v!=='NA')all.push({l:K.rk[l],c:x[0],t:T2(x),v})}));
+ // In preschool the rows are axes, not successive developmental levels.
+ const gaps=uniq(all.filter(o=>!order.includes(o.v)));
+ const weak=uniq(R.filter(o=>o.v==='C'||o.v==='D'||(!NL&&o.v==='B')));
+ const lower=(a,b)=>(NL?0:Math.floor(a.l)-Math.floor(b.l))||priority(b)-priority(a)||order.indexOf(b.v)-order.indexOf(a.v);
+ weak.sort(lower);gaps.sort(lower);
+ const maxObserved=Math.max(...R.map(o=>Math.floor(o.l)));
+ const earlier=!NL?gaps.filter(o=>Math.floor(o.l)<maxObserved):[];
+ // Unmarked skills are verification targets, never asserted deficits.
+ let w=weak[0], gap=earlier[0];
+ if(gap&&w&&Math.floor(gap.l)<Math.floor(w.l))w=null;
+ const goal=o=>{const t=phrase(o);const inf=TX.inf(t,KV());return inf||null};
+ const actionGoal=(o,prefix,fallback)=>{const inf=goal(o);return inf?prefix+inf:fallback+' lorsque l’élève '+phrase(o)};
+ let db='';
+ if(w){db=fr?actionGoal(w,'Gagner en aisance pour ','Gagner en aisance')+'.':'The next goal is to become more confident in this skill: “'+phrase(w)+'”.';
+ if(!NL)db=fr?actionGoal(w,'Développer davantage son autonomie pour ','Développer davantage son autonomie')+', en ajustant progressivement le soutien à ses besoins.':'The next goal is to develop greater independence in this skill: “'+phrase(w)+'”, gradually adapting support to the student’s needs.';
+ const w2=weak.find(o=>o!==w&&o.c!==w.c&&(NL||Math.floor(o.l)===Math.floor(w.l)));
+ if(w2)db+=' '+(fr?actionGoal(w2,'Il serait également pertinent de consolider sa capacité à ','Il serait également pertinent de renforcer ses acquis')+'.':'Another useful goal is to consolidate this skill: “'+phrase(w2)+'”.');
+ }
+ if(!w&&gap)db=(fr?'Avant de viser des apprentissages plus complexes, vérifier '+(goal(gap)?'sa capacité à '+goal(gap):'ce que l’élève peut réaliser dans cette situation : « '+phrase(gap)+' »')+' et la travailler au besoin.':'Before moving to more complex learning, it would be useful to assess and, if needed, practise this foundational skill: “'+phrase(gap)+'”.');
+ if(!db){const next=gaps.find(o=>NL||Math.floor(o.l)<=maxObserved+1);if(next)db=(fr?'Selon les observations de l’enseignant, vérifier '+(goal(next)?'sa capacité à '+goal(next):'cette manifestation : « '+phrase(next)+' »')+'.':'A possible next step, subject to the teacher’s observations, is this skill: “'+phrase(next)+'”.');else db=fr?'Consolider les habiletés observées dans des situations variées.':'The next goal is to consolidate the observed skills in a variety of situations.';}
+ return {fb:reportGender(TXN.ag(TX.gx(fb,s.sx),s.sx),s.sx),db:reportGender(TXN.ag(TX.gx(db,s.sx),s.sx),s.sx)};
 }
 function an(s,ci){
  const K=D[ci],NL=PG().nl,fr=document.documentElement.lang==="fr",c={A:0,B:0,C:0,D:0,NA:0},R=[];let tot=0;
  K.L.forEach((it,l)=>it.forEach((x,i)=>{tot++;const v=RV(s,ci+"."+l+"."+i);if(!V.includes(v))return;c[v]++;if(v!=="NA")R.push({l:K.rk[l],v,t:T2(x),c:x[0]})}));
  const ranks=K.rk.slice().sort((a,b)=>a-b),p=portrait(R,ranks),sig=JSON.stringify(R.map(o=>[o.l,o.c,o.t,o.v])),stored=s.portraitReview?.[ci],valid=stored?.sig===sig;
- const lvl=NL?0:(valid&&ranks.includes(stored.lvl)?stored.lvl:p.lvl),sup=NL?(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:"–"):(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:p.sup);
- const {fb,db}=reportNarrative(s,R,NL,fr);
+ const lvl=NL?0:(valid&&ranks.includes(stored.lvl)?stored.lvl:p.lvl),sup=NL?(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:(R.length?ordinal(R.map(o=>o.v),["A","B","C","D"],true):"–")):(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:p.sup);
+ const {fb,db,general:preGeneral}=reportNarrative(s,R,NL,fr,K,ci);
  const gen=NL&&sup!=="–"?(fr?{A:"L’élève se développe très bien au regard de la compétence visée.",B:"L’élève se développe adéquatement au regard de la compétence visée.",C:"L’élève se développe avec certaines difficultés au regard de la compétence visée.",D:"L’élève se développe avec des difficultés importantes au regard de la compétence visée."}[sup]:TX.gen[sup]):"";
- return {lvl,c,sup,obs:R.length,tot,txt:NL?"":(R.length?TX.fP+fb+"\n"+TX.dP+db:""),gen,force:NL?"":fb,defi:NL?"":db,sig,profiles:p.profiles,review:valid};
+ const general=NL?(preGeneral||""):"";
+ return {lvl,c,sup,obs:R.length,tot,txt:NL?"":(R.length?TX.fP+fb+"\n"+TX.dP+db:""),gen, general,force:fb,defi:db,sig,profiles:p.profiles,review:valid};
 }
-function reviewUI(s,ci,A){const fr=document.documentElement.lang==="fr",NL=PG().nl,K=D[ci],sel=(key,opts,val)=>`<select data-portrait="${key}" data-pci="${ci}"><option value="">${fr?"Choisir / confirmer":"Choose / confirm"}</option>${opts.map(([v,t])=>`<option value="${v}"${A.review&&String(val)===String(v)?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
- return `<div class="lab" style="margin:10px 0">${NL?(fr?"Choisir le constat selon le cheminement durant l’étape (ou le bilan de fin d’année). Les cotes ponctuelles ne déterminent pas la progression.":"Choose the statement based on progress during the term (or year-end assessment). Individual ratings do not determine progress."):(fr?"Repère indicatif : profil ordinal des manifestations par critère, sans seuil de réussite. Vérifier les contextes et le portrait ministériel. Le soutien est jugé séparément.":"Indicative profile: ordinal observations by criterion, without a pass threshold. Review contexts and the official portrait. Support is judged separately.")}</div>${!NL?sel("lvl",K.rk.slice().sort((a,b)=>a-b).map(r=>[r,lb(r)+(lvn(r)?" · "+lvn(r):"")]),A.lvl):""} ${sel("sup",["A","B","C","D"].map(v=>[v,NL?TX.gen[v]:v+" · "+LB[v]]),A.sup)}<div class="lab">${A.review?(fr?"Jugement confirmé pour les observations actuelles.":"Judgment confirmed for current observations."):(fr?"À valider par l’enseignant; toute modification des observations entraîne une nouvelle proposition.":"Teacher validation required; changes to observations trigger a new proposal.")}</div>`;
+function reviewUI(s,ci,A){const fr=document.documentElement.lang==="fr",NL=PG().nl,K=D[ci],sel=(key,opts,val)=>`<select data-portrait="${key}" data-pci="${ci}"><option value="">${fr?"Choisir / confirmer":"Choose / confirm"}</option>${opts.map(([v,t])=>`<option value="${v}"${(A.review||NL)&&String(val)===String(v)?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
+ return `<div class="lab" style="margin:10px 0">${NL?(fr?"Choisir le constat selon le cheminement durant l’étape (ou le bilan de fin d’année). Les cotes ponctuelles ne déterminent pas la progression.":"Choose the statement based on progress during the term (or year-end assessment). Individual ratings do not determine progress."):(fr?"Repère indicatif : profil ordinal des manifestations par critère, sans seuil de réussite. Vérifier les contextes et le portrait ministériel. Le soutien est jugé séparément.":"Indicative profile: ordinal observations by criterion, without a pass threshold. Review contexts and the official portrait. Support is judged separately.")}</div>${!NL?sel("lvl",K.rk.slice().sort((a,b)=>a-b).map(r=>[r,lb(r)+(lvn(r)?" · "+lvn(r):"")]),A.lvl):""} ${sel("sup",["A","B","C","D"].map(v=>[v,NL?TX.gen[v]:v+" · "+LB[v]]),A.sup)}<div class="lab">${A.review?(fr?"Jugement confirmé pour les observations actuelles.":"Judgment confirmed for current observations."):(fr?"À valider par l’enseignant; toute modification des observations entraîne une nouvelle proposition.":"Teacher validation required; changes to observations trigger a new proposal.")}</div>${NL&&A.obs&&!A.review?`<button class="btn g" data-preconfirm="${ci}">${fr?"Confirmer le constat proposé":"Confirm suggested statement"}</button>`:""}`;
 }
 const dist=c=>["A","B","C","D"].filter(k=>c[k]).map(k=>c[k]+k).join(" · ")||"—";
-const cm=(s,ci)=>{const m=s.cm&&s.cm[ci],a=an(s,ci);return(m&&typeof m.t==="string")?m.t:a.txt};
-const cmF=(s,ci)=>{const m=s.cm&&s.cm[ci+"F"];return m!=null?m:(an(s,ci).force||"")};
-const cmD=(s,ci)=>{const m=s.cm&&s.cm[ci+"D"];return m!=null?m:(an(s,ci).defi||"")};
+function reportGender(t,sx){
+ if(typeof t!=="string"||!['M','F'].includes(sx))return t;
+ const f=sx==='F',fr=document.documentElement.lang==='fr';
+ if(!fr)return t.replace(/\b(he|she)\b/gi,m=>{const p=f?'she':'he';return /^[A-Z]/.test(m)?p[0].toUpperCase()+p.slice(1):p}).replace(/\b(himself|herself)\b/gi,f?'herself':'himself');
+ const pr=f?'elle':'il';
+ return t.replace(/\b(il|elle)\b(?=\s+(?!serait\b|faudrait\b|faut\b|convient\b|importe\b|y a\b|s[’']agit\b|est (?:pertinent|nécessaire|important|temps|possible|préférable|utile)\b))/gi,m=>/^[A-Z]/.test(m)?pr[0].toUpperCase()+pr.slice(1):pr)
+ .replace(/\b(si)\s+elle\b/gi,f?'si elle':'s’il').replace(/\bs[’']il\b(?!\s+y a lieu)/gi,f?'si elle':'s’il')
+ .replace(/\b(il|elle)(\s+est\s+)(contrarié|attentif|fatigué|motivé|engagé|prêt|seul|intimidé|menacé|déplacé|mouillé|souillé|placé)(?:e|ve)?\b/gi,(m,p,link,a)=>p+link+(f?(a==='attentif'?'attentive':a+'e'):a))
+ .replace(/\b(il|elle)(\s+est\s+)attentive\b/gi,(_,p,l)=>p+l+(f?'attentive':'attentif'));
+}
+const cm=(s,ci)=>{const m=s.cm&&s.cm[ci],a=an(s,ci);return reportGender((m&&typeof m.t==="string")?m.t:a.txt,s.sx)};
+const cmF=(s,ci)=>{const m=s.cm&&s.cm[ci+"F"];return reportGender(m!=null&&(!PG().nl||String(m).trim())?m:(an(s,ci).force||""),s.sx)};
+const cmD=(s,ci)=>{const m=s.cm&&s.cm[ci+"D"];return reportGender(m!=null&&(!PG().nl||String(m).trim())?m:(an(s,ci).defi||""),s.sx)};
 const lvt=a=>PG().nl?a.obs+" / "+a.tot:lb(a.lvl)+(lvn(a.lvl)?" · "+lvn(a.lvl):"");
 const home=()=>`<div class="card"><h2 style="margin:0 0 4px;font-family:Georgia,serif">${TX.homeT}</h2><p class="lab" style="margin:0 0 14px">${TX.homeP}</p><div class="hg">${["caps","caps2","dip","pre"].map(p=>`<button class="hc" data-prog="${p}"><b>${TX.pg[p].name}</b><span>${TX.pg[p].desc}</span></button>`).join("")}</div></div>`;
 function render0(){
@@ -536,7 +589,7 @@ function render0(){
  if(!P){app.innerHTML=home();return}
  const s=cs();
  let h=`<div class="card noprint"><div class="row"><select id="sel" aria-label="${TX.stuL}"><option value="">${TX.selStu}</option>${S.st.map(x=>`<option value="${x.id}"${x.id==S.cur?" selected":""}>${esc(x.name)}</option>`).join("")}</select>
- <input id="nn" autocomplete="off" placeholder="${LP.lg==="en"?"Student name":"Nom de l’élève"}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" aria-label="${TX.sxN}"><option value="">${TX.sxN}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select><button class="btn" data-act="add">${TX.addStu}</button></div>${dmBar(s)}</div>`;
+ <input id="nn" autocomplete="off" placeholder="${LP.lg==="en"?"Student name":"Nom de l’élève"}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" title="${LP.lg==="en"?"New student only":"Nouvel élève uniquement"}" aria-label="${TX.sxN}"><option value="">${LP.lg==="en"?"New student gender":"Genre du nouvel élève"}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select>${s?`<label>${LP.lg==="en"?"Selected student gender":"Genre de l’élève sélectionné"} : <select id="currentSex"><option value="">${TX.sxN}</option><option value="M"${s.sx==="M"?" selected":""}>${TX.sxM}</option><option value="F"${s.sx==="F"?" selected":""}>${TX.sxF}</option></select></label>`:""}<button class="btn" data-act="add">${TX.addStu}</button></div>${dmBar(s)}</div>`;
  if(S.view=="p"){app.innerHTML=profile();bind();return}
  if(!s){app.innerHTML=h+`<div class="card"><b>${TX.wT}</b><p class="lab">${TX.wP}</p></div>`;bind();return}
  if(S.view=="i"){h+=piView(s);app.innerHTML=h;bind();return}
@@ -560,7 +613,7 @@ function judg(s,ci){const A=an(s,ci),NL=PG().nl;
   return head+`<div class="card"><h2 style="margin:0 0 10px;font-family:Georgia,serif">${TX.judgT} · ${D[ci].n}</h2><div class="jg"><div><div class="lab">${TX.obsL}</div><div class="big">${A.obs} / ${A.tot}</div><div class="lab">${A.c.NA?A.c.NA+" NA":""}</div></div>
   <div><div class="lab">${TX.resL}</div><div class="big">${A.sup}</div><div class="lab">${dist(A.c)}</div></div></div>
   <div class="lab" style="margin-top:6px">${reviewUI(s,ci,A)}</div>
-  <div class="lab" style="margin:12px 0 4px">${TX.genL}</div><div style="padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);font-weight:600">${A.gen||"–"}</div>
+  <div class="lab" style="margin:12px 0 4px">${TX.genL}</div><div style="padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);font-weight:600">${esc([A.gen,A.general].filter(Boolean).join(" "))||"–"}</div>
   <div class="lab" style="margin:12px 0 4px">${TX.forceL}</div><textarea data-cmf="${ci}" style="min-height:70px">${esc(cmF(s,ci))}</textarea>
   <div class="lab" style="margin:10px 0 4px">${TX.defiL}</div><textarea data-cmd="${ci}" style="min-height:70px">${esc(cmD(s,ci))}</textarea>
   <div class="row" style="margin-top:8px"><button class="btn g" data-reset="${ci}">${TX.regen}</button></div></div>`}
@@ -571,14 +624,14 @@ function judg(s,ci){const A=an(s,ci),NL=PG().nl;
 function bulletin(s){
  return `<div class="card"><div class="row noprint"><button class="btn" data-act="print">${TX.print}</button><button class="btn g" data-act="grid">${TX.back}</button></div>
  <h2 style="font-family:Georgia,serif">${TX.syn} · ${esc(s.name)} ${s.grp?"("+TX.grpW+" "+esc(s.grp)+")":""}</h2><div class="lab" style="margin-bottom:8px">${TX.pg[P].name}</div>
- <table><tr><th>${TX.colComp}</th><th>${PG().nl?TX.colObs:TX.colLvl}</th><th>${PG().nl?TX.colRes:TX.colSup}</th><th>${TX.colCm}</th></tr>${D.map((d,i)=>{const a=an(s,i);return `<tr><td><b>${d.n}</b> ${d.t}</td><td>${lvt(a)}</td><td>${a.sup}<br><small>${dist(a.c)}</small></td><td>${PG().nl?`<b>${a.gen||""}</b><br><b>${TX.forceL} :</b> ${esc(cmF(s,i))}<br><b>${TX.defiL} :</b> ${esc(cmD(s,i))}`:esc(cm(s,i)).replace(/\n/g,"<br>")}</td></tr>`}).join("")}</table></div>`}
+ <table><tr><th>${TX.colComp}</th><th>${PG().nl?TX.colObs:TX.colLvl}</th><th>${PG().nl?TX.colRes:TX.colSup}</th><th>${TX.colCm}</th></tr>${D.map((d,i)=>{const a=an(s,i);return `<tr><td><b>${d.n}</b> ${d.t}</td><td>${lvt(a)}</td><td>${a.sup}<br><small>${dist(a.c)}</small></td><td>${PG().nl?`<b>${esc(a.gen||"")}</b>${a.general?`<div>${esc(a.general)}</div>`:""}<br><b>${TX.forceL} :</b> ${esc(cmF(s,i))}<br><b>${TX.defiL} :</b> ${esc(cmD(s,i))}`:esc(cm(s,i)).replace(/\n/g,"<br>")}</td></tr>`}).join("")}</table></div>`}
 function bind(){
  const g=id=>document.getElementById(id);
  if(g("sel"))g("sel").onchange=e=>{S.cur=e.target.value||null;S.view=["f","p","i","b","g","x"].includes(S.view)?S.view:"f";delArm=false;save();render()};
  
  if(g("gp"))g("gp").onchange=e=>{cs().grp=e.target.value;save()};
  
- if(g("sx"))g("sx").onchange=e=>{cs().sx=e.target.value;save();render()};
+ for(const id of ["sx","currentSex"])if(g(id))g(id).onchange=e=>{const student=cs();if(!student)return;student.sx=e.target.value;save();render()};
  document.querySelectorAll("[data-cmf],[data-cmd]").forEach(t=>t.oninput=e=>{const s=cs();s.cm=s.cm||{};const k=t.dataset.cmf!=null?t.dataset.cmf+"F":t.dataset.cmd+"D";s.cm[k]=e.target.value;save()});
  document.querySelectorAll("[data-cm]").forEach(t=>t.oninput=e=>{const s=cs();s.cm=s.cm||{};s.cm[t.dataset.cm]={l:an(s,+t.dataset.cm).lvl,t:e.target.value};save()});
 }
@@ -589,6 +642,7 @@ EV(document,"click",e=>{
  if(d.v){s.r[d.k]=s.r[d.k]==d.v?undefined:d.v;if(!s.r[d.k])delete s.r[d.k];save();render();return}
  if(d.ci!=null){S.ci=+d.ci;S.lv=0;save();render();return}
  if(d.lv){S.lv=+d.lv;save();render();return}
+ if(d.preconfirm!=null&&PG().nl){const ci=+d.preconfirm,A=an(s,ci);if(A.obs){s.portraitReview=s.portraitReview||{};s.portraitReview[ci]={sig:A.sig,sup:A.sup};save();render()}return}
  if(d.reset!=null){if(s.cm){delete s.cm[d.reset];delete s.cm[d.reset+"F"];delete s.cm[d.reset+"D"]}save();render();return}
  const a=d.act;if(!a)return;
  if(a=="theme"){const r=document.documentElement,dk=r.dataset.theme=="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=dk?"light":"dark"}
@@ -1409,41 +1463,92 @@ function portrait(R,ranks){const groups=new Map();for(const o of R){if(!groups.h
  const lvl=ordinal(profiles,ranks)||0;
  const supports=[...groups.values()].map(a=>ordinal(a.map(o=>o.v),["A","B","C","D"],true));
  return {lvl,sup:ordinal(supports,["A","B","C","D"],true)||"–",profiles};}
-function reportNarrative(s,R,NL,fr){
- const nm=fr?"L’élève":"The student", pr=s.sx==="F"?(fr?"Elle":"She"):s.sx==="M"?(fr?"Il":"He"):nm;
- const g=t=>TXN.ag(TX.gx(t,s.sx),s.sx), order=["A","B","C","D"];
- const unique=R.filter((o,i)=>R.findIndex(p=>p.t===o.t)===i);
- const ranked=unique.slice().sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||b.l-a.l);
- const tail=v=>NL?(fr?{A:" avec aisance",B:" avec peu de difficultés",C:" avec certaines difficultés",D:" avec beaucoup de difficultés"}:{A:" with ease",B:" with little difficulty",C:" with some difficulty",D:" with considerable difficulty"})[v]:(fr?{A:" sans soutien",B:" avec un soutien occasionnel",C:" avec un soutien fréquent",D:" avec un soutien constant"}:{A:" independently",B:" with occasional support",C:" with frequent support",D:" with constant support"})[v];
- const phrase=o=>lc(fiTrim(o.t)||clean(o.t));
- const sentence=(o,subject)=>subject+" "+phrase(o)+tail(o.v)+".";
- if(!ranked.length)return {fb:"",db:""};
- const strong=ranked[0], second=ranked.find(o=>o!==strong&&o.c!==strong.c&&o.v===strong.v)||ranked.find(o=>o!==strong&&"AB".includes(o.v));
- let fb=sentence(strong,nm);
- if(second)fb+=" "+(fr?"De plus, ":"In addition, ")+(pr===nm?(fr?"l’élève":"the student"):pr.toLowerCase())+" "+phrase(second)+tail(second.v)+".";
- const weak=ranked.slice().reverse().find(o=>o!==strong&&"CD".includes(o.v))||("CD".includes(strong.v)?strong:null);
- let db="";
- if(weak){db=(fr?"Un aspect à travailler concerne cette habileté : « ":"One area to work on is this skill: “")+phrase(weak)+(fr?" ». ":"”. ");
- db+=NL?(fr?"Il serait pertinent de poursuivre les occasions de la pratiquer.":"Further opportunities to practise this skill would be helpful."):(fr?"L’objectif sera de réduire progressivement le soutien nécessaire, selon les possibilités de l’élève.":"The goal will be to gradually reduce the support needed, as appropriate for the student.");
- }else if(!NL){db=fr?"Le prochain défi sera de consolider ces habiletés dans d’autres situations, en maintenant le soutien adapté aux besoins de l’élève.":"The next challenge will be to consolidate these skills in other situations, with support adapted to the student’s needs.";}
- return {fb:g(fb),db:g(db)};
+function preNarrative(R,fr){
+ if(!R.length)return {fb:'',db:'',general:''};
+ const rank={A:0,B:1,C:2,D:3};
+ const clean=o=>String(o.t).replace(/\s*\(ex\.[\s\S]*$/i,'').replace(/[.;,]+$/,'').trim();
+ const priority=o=>/danger|sécur|toilet|hygiène|besoin|consigne|émotion|calm|aide|équilibre|déplac|safe|need|instruction|emotion|help|balance|walk/i.test(o.t)?1:0;
+ const unique=a=>a.filter((o,i)=>a.findIndex(x=>clean(x)===clean(o))===i);
+ const best=unique(R).sort((a,b)=>rank[a.v]-rank[b.v]||priority(b)-priority(a));
+ const a=best[0],b=best.find(o=>o.c!==a.c&&rank[o.v]<=rank[a.v]+1);
+ const weak=unique(R.filter(o=>rank[o.v]>=2)).sort((a,b)=>priority(b)-priority(a)||rank[b.v]-rank[a.v]);
+ const w=weak[0],z=w&&weak.find(o=>o.c!==w.c);
+ const low=t=>t.charAt(0).toLowerCase()+t.slice(1);
+ const difficulty=fr?{A:'avec aisance',B:'avec peu de difficultés',C:'malgré certaines difficultés',D:'avec beaucoup de difficultés'}:{A:'with ease',B:'with little difficulty',C:'with some difficulty',D:'with considerable difficulty'};
+ const clause=o=>low(clean(o));
+ const enClause=o=>clause(o).replace(/^(\w+)(.*)$/,(_,v,rest)=>v+rest);
+ const action=o=>fr?clause(o):enClause(o);
+ const fb=fr?`L’élève ${action(a)} ${difficulty[a.v]}.`+(b?` Dans un autre aspect de ce domaine, l’élève ${action(b)} ${difficulty[b.v]}.`:''):`The student ${action(a)} ${difficulty[a.v]}.`+(b?` In another aspect of this area, the student ${action(b)} ${difficulty[b.v]}.`:'');
+ const db=w?(fr?`Il serait prioritaire de proposer des occasions adaptées afin de réduire les difficultés rencontrées lorsque l’élève ${action(w)}.`+(z?` Un accompagnement ciblé pourrait aussi favoriser la réussite lorsque l’élève ${action(z)}.`:''):`A priority is to provide suitable opportunities to reduce difficulties when the student ${action(w)}.`+(z?` Targeted practice could also help when the student ${action(z)}.`:'')):(fr?'Encourager la réutilisation des habiletés observées dans des situations variées.':'Encourage the use of observed skills in varied situations.');
+ const general=fr?(weak.length?'Les observations témoignent de capacités déjà présentes, mais leur réalisation demeure plus exigeante dans certaines activités.':'Les observations mettent en évidence des habiletés réalisées avec aisance ou peu de difficultés.'):(weak.length?'The observations show demonstrated abilities, although some activities remain more challenging.':'The observations highlight skills performed with ease or little difficulty.');
+ return {fb,db,general};
+}
+function reportNarrative(s,R,NL,fr,K,ci){
+ if(NL){const a=preNarrative(R,fr);return {...a,fb:reportGender(a.fb,s.sx),db:reportGender(a.db,s.sx)};}
+ const nm=fr?'L’élève':'The student', pron=s.sx==='F'?(fr?'elle':'she'):s.sx==='M'?(fr?'il':'he'):(fr?'l’élève':'the student');
+ const order=['A','B','C','D'], uniq=a=>a.filter((o,i)=>a.findIndex(p=>p.t===o.t)===i);
+ const phrase=o=>{let t=String(o.t).split('‖')[0].trim().replace(/\s*[.;,]+$/,'');if(!t)return '';return t[0].toLowerCase()+t.slice(1)};
+ // Functional priorities are editorial heuristics, not official evaluation weights.
+ const priority=o=>{const t=o.t.toLowerCase();let n=0;
+ if(/besoin|refus|douleur|danger|sécur|urgence|aide|consigne|hygiène|toilette|aliment|boire|émotion|calmer|need|refus|pain|danger|safe|emergency|help|instruction|hygiene|toilet|eat|drink|emotion|calm/.test(t))n+=4;
+ if(/communi|message|choix|routine|autonom|attention|particip|interaction|respect|choice|independen|interact/.test(t))n+=2;
+ return n};
+ const tail=v=>NL?(fr?{A:'avec aisance',B:'avec très peu de difficultés',C:'avec certaines difficultés',D:'avec beaucoup de difficultés'}:{A:'with ease',B:'with very little difficulty',C:'with some difficulty',D:'with considerable difficulty'})[v]:(fr?{A:'sans soutien',B:'avec un soutien occasionnel',C:'avec un soutien fréquent',D:'avec un soutien constant'}:{A:'independently',B:'with occasional support',C:'with frequent support',D:'with constant support'})[v];
+ const ranked=uniq(R).sort((a,b)=>order.indexOf(a.v)-order.indexOf(b.v)||priority(b)-priority(a)||(!NL?a.l-b.l:0));
+ if(!ranked.length)return {fb:'',db:''};
+ const first=ranked[0], second=ranked.find(o=>o!==first&&o.c!==first.c&&order.indexOf(o.v)<=Math.max(1,order.indexOf(first.v)))||ranked.find(o=>o!==first&&order.indexOf(o.v)<=Math.max(1,order.indexOf(first.v)));
+ const cap=t=>t[0].toUpperCase()+t.slice(1);
+ const clause=(o,subject)=>subject+' '+phrase(o);
+ let fb=cap(tail(first.v))+', '+clause(first,fr?'l’élève':'the student')+'.';
+ if(second)fb+=' '+(fr?'De plus, ':'In addition, ')+clause(second,pron)+' '+tail(second.v)+'.';
+ const all=[];K.L.forEach((items,l)=>items.forEach((x,i)=>{const v=RV(s,ci+'.'+l+'.'+i);if(v!=='NA')all.push({l:K.rk[l],c:x[0],t:T2(x),v})}));
+ // In preschool the rows are axes, not successive developmental levels.
+ const gaps=uniq(all.filter(o=>!order.includes(o.v)));
+ const weak=uniq(R.filter(o=>o.v==='C'||o.v==='D'||(!NL&&o.v==='B')));
+ const lower=(a,b)=>(NL?0:Math.floor(a.l)-Math.floor(b.l))||priority(b)-priority(a)||order.indexOf(b.v)-order.indexOf(a.v);
+ weak.sort(lower);gaps.sort(lower);
+ const maxObserved=Math.max(...R.map(o=>Math.floor(o.l)));
+ const earlier=!NL?gaps.filter(o=>Math.floor(o.l)<maxObserved):[];
+ // Unmarked skills are verification targets, never asserted deficits.
+ let w=weak[0], gap=earlier[0];
+ if(gap&&w&&Math.floor(gap.l)<Math.floor(w.l))w=null;
+ let db='';
+ if(w){db=fr?'Le prochain défi est de gagner en aisance dans cette habileté : « '+phrase(w)+' ».':'The next goal is to become more confident in this skill: “'+phrase(w)+'”.';
+ if(!NL)db=fr?'Le prochain défi est de développer davantage son autonomie dans cette habileté : « '+phrase(w)+' », en ajustant progressivement le soutien à ses besoins.':'The next goal is to develop greater independence in this skill: “'+phrase(w)+'”, gradually adapting support to the student’s needs.';
+ const w2=weak.find(o=>o!==w&&o.c!==w.c&&(NL||Math.floor(o.l)===Math.floor(w.l)));
+ if(w2)db+=' '+(fr?'Il serait également pertinent de consolider cette habileté : « ':'Another useful goal is to consolidate this skill: “')+phrase(w2)+(fr?' ».':'”.');
+ }
+ if(!w&&gap)db=(fr?'Avant de viser des apprentissages plus complexes, il serait pertinent de vérifier puis, au besoin, de travailler cette habileté fondamentale : « ':'Before moving to more complex learning, it would be useful to assess and, if needed, practise this foundational skill: “')+phrase(gap)+(fr?' ».':'”.');
+ if(!db){const next=gaps.find(o=>NL||Math.floor(o.l)<=maxObserved+1);if(next)db=(fr?'Une prochaine piste à explorer, selon les observations de l’enseignant, serait cette habileté : « ':'A possible next step, subject to the teacher’s observations, is this skill: “')+phrase(next)+(fr?' ».':'”.');else db=fr?'Le prochain défi consiste à consolider les habiletés observées dans des situations variées.':'The next goal is to consolidate the observed skills in a variety of situations.';}
+ return {fb:reportGender(TXN.ag(TX.gx(fb,s.sx),s.sx),s.sx),db:reportGender(TXN.ag(TX.gx(db,s.sx),s.sx),s.sx)};
 }
 function an(s,ci){
  const K=D[ci],NL=PG().nl,fr=document.documentElement.lang==="fr",c={A:0,B:0,C:0,D:0,NA:0},R=[];let tot=0;
  K.L.forEach((it,l)=>it.forEach((x,i)=>{tot++;const v=RV(s,ci+"."+l+"."+i);if(!V.includes(v))return;c[v]++;if(v!=="NA")R.push({l:K.rk[l],v,t:T2(x),c:x[0]})}));
  const ranks=K.rk.slice().sort((a,b)=>a-b),p=portrait(R,ranks),sig=JSON.stringify(R.map(o=>[o.l,o.c,o.t,o.v])),stored=s.portraitReview?.[ci],valid=stored?.sig===sig;
- const lvl=NL?0:(valid&&ranks.includes(stored.lvl)?stored.lvl:p.lvl),sup=NL?(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:"–"):(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:p.sup);
- const {fb,db}=reportNarrative(s,R,NL,fr);
+ const lvl=NL?0:(valid&&ranks.includes(stored.lvl)?stored.lvl:p.lvl),sup=NL?(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:(R.length?ordinal(R.map(o=>o.v),["A","B","C","D"],true):"–")):(valid&&["A","B","C","D"].includes(stored.sup)?stored.sup:p.sup);
+ const {fb,db,general:preGeneral}=reportNarrative(s,R,NL,fr,K,ci);
  const gen=NL&&sup!=="–"?(fr?{A:"L’élève se développe très bien au regard de la compétence visée.",B:"L’élève se développe adéquatement au regard de la compétence visée.",C:"L’élève se développe avec certaines difficultés au regard de la compétence visée.",D:"L’élève se développe avec des difficultés importantes au regard de la compétence visée."}[sup]:TX.gen[sup]):"";
- return {lvl,c,sup,obs:R.length,tot,txt:NL?"":(R.length?TX.fP+fb+"\n"+TX.dP+db:""),gen,force:NL?"":fb,defi:NL?"":db,sig,profiles:p.profiles,review:valid};
+ const general=NL?(preGeneral||""):"";
+ return {lvl,c,sup,obs:R.length,tot,txt:NL?"":(R.length?TX.fP+fb+"\n"+TX.dP+db:""),gen, general,force:fb,defi:db,sig,profiles:p.profiles,review:valid};
 }
-function reviewUI(s,ci,A){const fr=document.documentElement.lang==="fr",NL=PG().nl,K=D[ci],sel=(key,opts,val)=>`<select data-portrait="${key}" data-pci="${ci}"><option value="">${fr?"Choisir / confirmer":"Choose / confirm"}</option>${opts.map(([v,t])=>`<option value="${v}"${A.review&&String(val)===String(v)?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
- return `<div class="lab" style="margin:10px 0">${NL?(fr?"Choisir le constat selon le cheminement durant l’étape (ou le bilan de fin d’année). Les cotes ponctuelles ne déterminent pas la progression.":"Choose the statement based on progress during the term (or year-end assessment). Individual ratings do not determine progress."):(fr?"Repère indicatif : profil ordinal des manifestations par critère, sans seuil de réussite. Vérifier les contextes et le portrait ministériel. Le soutien est jugé séparément.":"Indicative profile: ordinal observations by criterion, without a pass threshold. Review contexts and the official portrait. Support is judged separately.")}</div>${!NL?sel("lvl",K.rk.slice().sort((a,b)=>a-b).map(r=>[r,lb(r)+(lvn(r)?" · "+lvn(r):"")]),A.lvl):""} ${sel("sup",["A","B","C","D"].map(v=>[v,NL?TX.gen[v]:v+" · "+LB[v]]),A.sup)}<div class="lab">${A.review?(fr?"Jugement confirmé pour les observations actuelles.":"Judgment confirmed for current observations."):(fr?"À valider par l’enseignant; toute modification des observations entraîne une nouvelle proposition.":"Teacher validation required; changes to observations trigger a new proposal.")}</div>`;
+function reviewUI(s,ci,A){const fr=document.documentElement.lang==="fr",NL=PG().nl,K=D[ci],sel=(key,opts,val)=>`<select data-portrait="${key}" data-pci="${ci}"><option value="">${fr?"Choisir / confirmer":"Choose / confirm"}</option>${opts.map(([v,t])=>`<option value="${v}"${(A.review||NL)&&String(val)===String(v)?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
+ return `<div class="lab" style="margin:10px 0">${NL?(fr?"Choisir le constat selon le cheminement durant l’étape (ou le bilan de fin d’année). Les cotes ponctuelles ne déterminent pas la progression.":"Choose the statement based on progress during the term (or year-end assessment). Individual ratings do not determine progress."):(fr?"Repère indicatif : profil ordinal des manifestations par critère, sans seuil de réussite. Vérifier les contextes et le portrait ministériel. Le soutien est jugé séparément.":"Indicative profile: ordinal observations by criterion, without a pass threshold. Review contexts and the official portrait. Support is judged separately.")}</div>${!NL?sel("lvl",K.rk.slice().sort((a,b)=>a-b).map(r=>[r,lb(r)+(lvn(r)?" · "+lvn(r):"")]),A.lvl):""} ${sel("sup",["A","B","C","D"].map(v=>[v,NL?TX.gen[v]:v+" · "+LB[v]]),A.sup)}<div class="lab">${A.review?(fr?"Jugement confirmé pour les observations actuelles.":"Judgment confirmed for current observations."):(fr?"À valider par l’enseignant; toute modification des observations entraîne une nouvelle proposition.":"Teacher validation required; changes to observations trigger a new proposal.")}</div>${NL&&A.obs&&!A.review?`<button class="btn g" data-preconfirm="${ci}">${fr?"Confirmer le constat proposé":"Confirm suggested statement"}</button>`:""}`;
 }
 const dist=c=>["A","B","C","D"].filter(k=>c[k]).map(k=>c[k]+k).join(" · ")||"—";
-const cm=(s,ci)=>{const m=s.cm&&s.cm[ci],a=an(s,ci);return(m&&typeof m.t==="string")?m.t:a.txt};
-const cmF=(s,ci)=>{const m=s.cm&&s.cm[ci+"F"];return m!=null?m:(an(s,ci).force||"")};
-const cmD=(s,ci)=>{const m=s.cm&&s.cm[ci+"D"];return m!=null?m:(an(s,ci).defi||"")};
+function reportGender(t,sx){
+ if(typeof t!=="string"||!['M','F'].includes(sx))return t;
+ const f=sx==='F',fr=document.documentElement.lang==='fr';
+ if(!fr)return t.replace(/\b(he|she)\b/gi,m=>{const p=f?'she':'he';return /^[A-Z]/.test(m)?p[0].toUpperCase()+p.slice(1):p}).replace(/\b(himself|herself)\b/gi,f?'herself':'himself');
+ const pr=f?'elle':'il';
+ return t.replace(/\b(il|elle)\b(?=\s+(?!serait\b|faudrait\b|faut\b|convient\b|importe\b|y a\b|s[’']agit\b|est (?:pertinent|nécessaire|important|temps|possible|préférable|utile)\b))/gi,m=>/^[A-Z]/.test(m)?pr[0].toUpperCase()+pr.slice(1):pr)
+ .replace(/\b(si)\s+elle\b/gi,f?'si elle':'s’il').replace(/\bs[’']il\b(?!\s+y a lieu)/gi,f?'si elle':'s’il')
+ .replace(/\b(il|elle)(\s+est\s+)(contrarié|attentif|fatigué|motivé|engagé|prêt|seul|intimidé|menacé|déplacé|mouillé|souillé|placé)(?:e|ve)?\b/gi,(m,p,link,a)=>p+link+(f?(a==='attentif'?'attentive':a+'e'):a))
+ .replace(/\b(il|elle)(\s+est\s+)attentive\b/gi,(_,p,l)=>p+l+(f?'attentive':'attentif'));
+}
+const cm=(s,ci)=>{const m=s.cm&&s.cm[ci],a=an(s,ci);return reportGender((m&&typeof m.t==="string")?m.t:a.txt,s.sx)};
+const cmF=(s,ci)=>{const m=s.cm&&s.cm[ci+"F"];return reportGender(m!=null&&(!PG().nl||String(m).trim())?m:(an(s,ci).force||""),s.sx)};
+const cmD=(s,ci)=>{const m=s.cm&&s.cm[ci+"D"];return reportGender(m!=null&&(!PG().nl||String(m).trim())?m:(an(s,ci).defi||""),s.sx)};
 const lvt=a=>PG().nl?a.obs+" / "+a.tot:lb(a.lvl)+(lvn(a.lvl)?" · "+lvn(a.lvl):"");
 const home=()=>`<div class="card"><h2 style="margin:0 0 4px;font-family:Georgia,serif">${TX.homeT}</h2><p class="lab" style="margin:0 0 14px">${TX.homeP}</p><div class="hg">${["caps","caps2","dip","pre"].map(p=>`<button class="hc" data-prog="${p}"><b>${TX.pg[p].name}</b><span>${TX.pg[p].desc}</span></button>`).join("")}</div></div>`;
 function render0(){
@@ -1454,7 +1559,7 @@ function render0(){
  if(!P){app.innerHTML=home();return}
  const s=cs();
  let h=`<div class="card noprint"><div class="row"><select id="sel" aria-label="${TX.stuL}"><option value="">${TX.selStu}</option>${S.st.map(x=>`<option value="${x.id}"${x.id==S.cur?" selected":""}>${esc(x.name)}</option>`).join("")}</select>
- <input id="nn" autocomplete="off" placeholder="${LP.lg==="en"?"Student name":"Nom de l’élève"}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" aria-label="${TX.sxN}"><option value="">${TX.sxN}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select><button class="btn" data-act="add">${TX.addStu}</button></div>${dmBar(s)}</div>`;
+ <input id="nn" autocomplete="off" placeholder="${LP.lg==="en"?"Student name":"Nom de l’élève"}"><input id="ng" placeholder="${TX.grpPh}" size="8"><select id="nx" title="${LP.lg==="en"?"New student only":"Nouvel élève uniquement"}" aria-label="${TX.sxN}"><option value="">${LP.lg==="en"?"New student gender":"Genre du nouvel élève"}</option><option value="F">${TX.sxF}</option><option value="M">${TX.sxM}</option></select>${s?`<label>${LP.lg==="en"?"Selected student gender":"Genre de l’élève sélectionné"} : <select id="currentSex"><option value="">${TX.sxN}</option><option value="M"${s.sx==="M"?" selected":""}>${TX.sxM}</option><option value="F"${s.sx==="F"?" selected":""}>${TX.sxF}</option></select></label>`:""}<button class="btn" data-act="add">${TX.addStu}</button></div>${dmBar(s)}</div>`;
  if(S.view=="p"){app.innerHTML=profile();bind();return}
  if(!s){app.innerHTML=h+`<div class="card"><b>${TX.wT}</b><p class="lab">${TX.wP}</p></div>`;bind();return}
  if(S.view=="i"){h+=piView(s);app.innerHTML=h;bind();return}
@@ -1478,7 +1583,7 @@ function judg(s,ci){const A=an(s,ci),NL=PG().nl;
   return head+`<div class="card"><h2 style="margin:0 0 10px;font-family:Georgia,serif">${TX.judgT} · ${D[ci].n}</h2><div class="jg"><div><div class="lab">${TX.obsL}</div><div class="big">${A.obs} / ${A.tot}</div><div class="lab">${A.c.NA?A.c.NA+" NA":""}</div></div>
   <div><div class="lab">${TX.resL}</div><div class="big">${A.sup}</div><div class="lab">${dist(A.c)}</div></div></div>
   <div class="lab" style="margin-top:6px">${reviewUI(s,ci,A)}</div>
-  <div class="lab" style="margin:12px 0 4px">${TX.genL}</div><div style="padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);font-weight:600">${A.gen||"–"}</div>
+  <div class="lab" style="margin:12px 0 4px">${TX.genL}</div><div style="padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);font-weight:600">${esc([A.gen,A.general].filter(Boolean).join(" "))||"–"}</div>
   <div class="lab" style="margin:12px 0 4px">${TX.forceL}</div><textarea data-cmf="${ci}" style="min-height:70px">${esc(cmF(s,ci))}</textarea>
   <div class="lab" style="margin:10px 0 4px">${TX.defiL}</div><textarea data-cmd="${ci}" style="min-height:70px">${esc(cmD(s,ci))}</textarea>
   <div class="row" style="margin-top:8px"><button class="btn g" data-reset="${ci}">${TX.regen}</button></div></div>`}
@@ -1489,14 +1594,14 @@ function judg(s,ci){const A=an(s,ci),NL=PG().nl;
 function bulletin(s){
  return `<div class="card"><div class="row noprint"><button class="btn" data-act="print">${TX.print}</button><button class="btn g" data-act="grid">${TX.back}</button></div>
  <h2 style="font-family:Georgia,serif">${TX.syn} · ${esc(s.name)} ${s.grp?"("+TX.grpW+" "+esc(s.grp)+")":""}</h2><div class="lab" style="margin-bottom:8px">${TX.pg[P].name}</div>
- <table><tr><th>${TX.colComp}</th><th>${PG().nl?TX.colObs:TX.colLvl}</th><th>${PG().nl?TX.colRes:TX.colSup}</th><th>${TX.colCm}</th></tr>${D.map((d,i)=>{const a=an(s,i);return `<tr><td><b>${d.n}</b> ${d.t}</td><td>${lvt(a)}</td><td>${a.sup}<br><small>${dist(a.c)}</small></td><td>${PG().nl?`<b>${a.gen||""}</b><br><b>${TX.forceL} :</b> ${esc(cmF(s,i))}<br><b>${TX.defiL} :</b> ${esc(cmD(s,i))}`:esc(cm(s,i)).replace(/\n/g,"<br>")}</td></tr>`}).join("")}</table></div>`}
+ <table><tr><th>${TX.colComp}</th><th>${PG().nl?TX.colObs:TX.colLvl}</th><th>${PG().nl?TX.colRes:TX.colSup}</th><th>${TX.colCm}</th></tr>${D.map((d,i)=>{const a=an(s,i);return `<tr><td><b>${d.n}</b> ${d.t}</td><td>${lvt(a)}</td><td>${a.sup}<br><small>${dist(a.c)}</small></td><td>${PG().nl?`<b>${esc(a.gen||"")}</b>${a.general?`<div>${esc(a.general)}</div>`:""}<br><b>${TX.forceL} :</b> ${esc(cmF(s,i))}<br><b>${TX.defiL} :</b> ${esc(cmD(s,i))}`:esc(cm(s,i)).replace(/\n/g,"<br>")}</td></tr>`}).join("")}</table></div>`}
 function bind(){
  const g=id=>document.getElementById(id);
  if(g("sel"))g("sel").onchange=e=>{S.cur=e.target.value||null;S.view=["f","p","i","b","g","x"].includes(S.view)?S.view:"f";delArm=false;save();render()};
  
  if(g("gp"))g("gp").onchange=e=>{cs().grp=e.target.value;save()};
  
- if(g("sx"))g("sx").onchange=e=>{cs().sx=e.target.value;save();render()};
+ for(const id of ["sx","currentSex"])if(g(id))g(id).onchange=e=>{const student=cs();if(!student)return;student.sx=e.target.value;save();render()};
  document.querySelectorAll("[data-cmf],[data-cmd]").forEach(t=>t.oninput=e=>{const s=cs();s.cm=s.cm||{};const k=t.dataset.cmf!=null?t.dataset.cmf+"F":t.dataset.cmd+"D";s.cm[k]=e.target.value;save()});
  document.querySelectorAll("[data-cm]").forEach(t=>t.oninput=e=>{const s=cs();s.cm=s.cm||{};s.cm[t.dataset.cm]={l:an(s,+t.dataset.cm).lvl,t:e.target.value};save()});
 }
@@ -1507,6 +1612,7 @@ EV(document,"click",e=>{
  if(d.v){s.r[d.k]=s.r[d.k]==d.v?undefined:d.v;if(!s.r[d.k])delete s.r[d.k];save();render();return}
  if(d.ci!=null){S.ci=+d.ci;S.lv=0;save();render();return}
  if(d.lv){S.lv=+d.lv;save();render();return}
+ if(d.preconfirm!=null&&PG().nl){const ci=+d.preconfirm,A=an(s,ci);if(A.obs){s.portraitReview=s.portraitReview||{};s.portraitReview[ci]={sig:A.sig,sup:A.sup};save();render()}return}
  if(d.reset!=null){if(s.cm){delete s.cm[d.reset];delete s.cm[d.reset+"F"];delete s.cm[d.reset+"D"]}save();render();return}
  const a=d.act;if(!a)return;
  if(a=="theme"){const r=document.documentElement,dk=r.dataset.theme=="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=dk?"light":"dark"}
