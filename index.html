@@ -144,7 +144,7 @@ d2:(l,q)=>`Défi : pour progresser vers le niveau ${l}, travailler : ${q}.`,
 d1n:q=>`Défi : poursuivre, avec le soutien de l’adulte, le développement de : ${q}.`,
 d2n:q=>`Défi : à explorer progressivement : ${q}.`,
 d3:"Défi : maintenir ses acquis et les transférer dans de nouveaux contextes.",
-homeT:"Choisissez le programme",homeP:"Chaque programme a ses propres élèves, ses grilles, son jugement global, son commentaire et son profil des capacités et soutiens. Le bilan global est offert dans chaque programme et alimente automatiquement le profil.",
+homeT:"Choisissez le programme",homeP:"Dans chaque programme, l’évaluation s’appuie sur les compétences et les critères définis par le ministère de l’Éducation, ainsi que sur les échelles des niveaux de compétence présentées dans le Guide de soutien en évaluation des apprentissages. Les grilles d’observation et d’évaluation permettent de recueillir les informations nécessaires pour situer le développement des compétences de l’élève et préciser le degré de soutien apporté par l’adulte. La démarche respecte également les normes et modalités d’évaluation de notre école.",
 pg:{
 caps:{name:"CAPS-I",desc:"Grilles d’observation des compétences C1 à C5 · niveaux 1 à 5 (3+, 4+, 5+ en communication)",ttl:"Grilles d’observation · CAPS-I",sub:"C1 à C5 · Soutien apporté par l’adulte"},
 dip:{name:"Programme éducatif destiné aux élèves ayant une déficience intellectuelle profonde",desc:"6 compétences · échelles de 4 niveaux (1 émergente, 2 modérée, 3 intermédiaire, 4 assurée)",ttl:"Déficience intellectuelle profonde · Échelles des niveaux de compétence",sub:"6 compétences · Soutien apporté par l’adulte"},
@@ -411,7 +411,7 @@ profPrevN:"Score de 1 à 5 (5 = aucun soutien nécessaire … 1 = soutien physiq
 src:"bilan",
 profNote:"Bilan global : lorsqu’il est rempli, il alimente automatiquement les cases du profil (« auto · bilan »). Pour une même dimension, il a priorité sur les grilles du programme ; une case choisie à la main a priorité sur tout.",
 methT:"Méthode de calcul à partir du bilan global",
-meth:"<ol><li><b>Habiletés retenues</b> : chaque habileté est associée à une ou plusieurs dimensions du profil (le lien est indiqué sous l’habileté ou à côté du titre du sous-domaine). Les sous-domaines du bilan portent le même nom que les colonnes du profil. Le domaine Académique n’alimente pas le profil.</li><li><b>Notes</b> : 5 = aucun soutien nécessaire · 4 = rappels visuels et verbaux occasionnels · 3 = rappels visuels et verbaux fréquents · 2 = soutien physique partiel · 1 = soutien physique complet. Une habileté sans note n’est pas comptée.</li><li><b>Moyenne</b> = somme des notes ÷ nombre d’habiletés notées de la dimension.</li><li><b>Score du profil</b> = moyenne arrondie au niveau le plus proche : à partir de ,75 on passe au niveau supérieur (3,75 → 4 ; 4,75 → 5), sinon on reste au niveau inférieur (3,5 → 3 ; 3,74 → 3).</li><li>Le score doit être validé par l’équipe et peut être remplacé à la main dans le profil.</li></ol>",
+meth:"<ol><li><b>Habiletés retenues</b> : chaque habileté est associée à une ou plusieurs dimensions du profil (le lien est indiqué sous l’habileté ou à côté du titre du sous-domaine). Les sous-domaines du bilan portent le même nom que les colonnes du profil. Le domaine Académique n’alimente pas le profil.</li><li><b>Notes</b> : 5 = aucun soutien nécessaire · 4 = rappels visuels et verbaux occasionnels · 3 = rappels visuels et verbaux fréquents · 2 = soutien physique partiel · 1 = soutien physique complet. Une habileté sans note n’est pas comptée.</li><li><b>Moyenne</b> = somme des notes ÷ nombre d’habiletés notées de la dimension.</li><li><b>Score du profil</b> = moyenne arrondie au niveau le plus proche : à partir de ,75 on passe au niveau supérieur (3,75 → 4 ; 4,75 → 5), sinon on reste au niveau inférieur (3,5 → 3 ; 3,74 → 3).</li><li>Le score doit être validé par l’enseignant et peut être remplacé à la main dans le profil.</li></ol>",
 cntL:"Nombre d’habiletés par dimension",
 noData:"Aucun bilan rempli pour le moment.",
 csvH:"Élève;Groupe;Domaine;Sous-domaine;Habileté;Note;Niveau de soutien;Dimension du profil",fCsv:"bilan-global-"
@@ -779,16 +779,33 @@ const bq=(s,o)=>{const v=+(s.bf||{})[o.id];return v>=1&&v<=5?v:0};
 function soScore(s){const a=itsOf("so").map(o=>bq(s,o)).filter(Boolean);if(a.length<3)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.max(1,Math.min(5,Math.floor(m+.25+1e-9)))}
 const pl=s=>{s.pl=s.pl||{yr:"",rev:"",ov:{}};s.pl.ov=s.pl.ov||{};return s.pl};
 const cl=t=>clean(t);
+function jointReport(s){
+ const out=[],seen=new Set();
+ D.forEach((K,ci)=>K.L.forEach((it,l)=>it.forEach((x,i)=>{
+  const v=RV(s,ci+"."+l+"."+i);if(!["A","B","C","D"].includes(v))return;
+  const t=T2(x);if(!t)return;const key=fnorm(t)+"|"+v;if(seen.has(key))return;seen.add(key);
+  const tags=String(x[2]||"").split(","),ds=tags.filter(k=>AXD.some(a=>a[1].includes(k)));
+  const pri=FP[P]?.[ci]||[],scores=FK.map(k=>[k,(fnorm(t).match(FRX[k])||[]).length]).sort((a,b)=>b[1]-a[1]);
+  const section=scores[0]?.[1]?scores[0][0]:(pri[0]||"ex");
+  if(!ds.length&&section!=="com"&&FS[section]?.d.length===1)ds.push(FS[section].d[0]);
+  if(!ds.length&&section==="com")ds.push(tags.includes("r")||x[0]===0?"cr":"ce");
+  out.push({t,v,ds,section});
+ })));return out;
+}
+function jointLine(o){return (LP.lg==="fr"?"Bulletin — habileté observée : « ":"Report card — observed skill: “")+o.t+(LP.lg==="fr"?" » (":"” (")+o.v+" — "+LB[o.v]+")."}
+function jointText(s,weak){return jointReport(s).filter(o=>weak?["C","D"].includes(o.v):["A","B"].includes(o.v)).map(jointLine).join("\n")}
 function planGen(s){
  const sc={};PK.forEach(([k])=>sc[k]=(s.pf&&s.pf[k])||auto(s,k));sc.so=soScore(s);
- const ax=AXD.map(([a,ds])=>{const ev=ds.filter(d=>sc[d]>0);return{a,ds,ev,min:ev.length?Math.min(...ev.map(d=>sc[d])):9,avg:ev.length?ev.reduce((x,d)=>x+sc[d],0)/ev.length:9}});
+ const reportOnly=jointReport(s);const priority=d=>sc[d]|| (reportOnly.some(o=>o.ds.includes(d)&&["C","D"].includes(o.v))?3:reportOnly.some(o=>o.ds.includes(d))?4:0);
+ const ax=AXD.map(([a,ds])=>{const ev=ds.filter(d=>priority(d)>0);return{a,ds,ev,min:ev.length?Math.min(...ev.map(priority)):9,avg:ev.length?ev.reduce((x,d)=>x+priority(d),0)/ev.length:9}});
  const rk=ax.filter(x=>x.ev.length).sort((x,y)=>x.min-y.min||x.avg-y.avg);
  const ch=rk.filter(x=>x.min<=3).slice(0,3);
  rk.forEach(x=>{if(ch.length<2&&!ch.includes(x))ch.push(x)});
- const cd=k=>itsOf(k).filter(o=>{const v=bq(s,o);return v&&v<=3}).length;
- const obj=ch.map(x=>{const d=[...x.ev].sort((p,q)=>sc[p]-sc[q]||cd(q)-cd(p))[0],L2=itsOf(d);
+ const report=jointReport(s);
+ const cd=k=>itsOf(k).filter(o=>{const v=bq(s,o);return v&&v<=3}).length+report.filter(o=>o.ds.includes(k)&&["C","D"].includes(o.v)).length;
+ const obj=ch.map(x=>{const d=[...x.ev].sort((p,q)=>priority(p)-priority(q)||cd(q)-cd(p))[0],L2=itsOf(d);
   const pick=[3,2,1,4].map(n=>L2.find(o=>bq(s,o)==n)).find(Boolean)||null;
-  return{a:x.a,d,sc:sc[d],it:pick,v:pick?bq(s,pick):0}});
+  return{a:x.a,d,sc:sc[d],it:pick,v:pick?bq(s,pick):0,report:report.filter(o=>o.ds.includes(d)&&["C","D"].includes(o.v))}});
  const co=obj.map(o=>o.a),st=[],seen={};
  [...PK.map(p=>p[0]),"so"].forEach(k=>{const a=AXD.find(z=>z[1].includes(k))[0];itsOf(k).filter(o=>bq(s,o)>=4).slice(-2).forEach(o=>{if(!seen[o.id]){seen[o.id]=1;st.push({...o,v:bq(s,o),d:k,a})}})});
  st.sort((p,q)=>(co.includes(p.a)?0:1)-(co.includes(q.a)?0:1)||q.v-p.v);
@@ -798,13 +815,17 @@ function piView(s){const p=pl(s),G=planGen(s),ov=p.ov,yr=p.yr||(S.pi&&S.pi.year)
  const ta=(k,a,min)=>{const v=ef(k,a);return `<textarea data-ov="${k}" rows="${Math.max(min||3,Math.ceil(v.length/80)+(v.match(/\n/g)||[]).length+1)}">${esc(v)}</textarea>`};
  const rev=p.rev?PID.revw+" ("+p.rev+")":PID.revw;
  const chips=PK.concat([["so",PID.so]]).map(([k,nm])=>[nm,G.sc[k]]).map(([nm,v])=>`<span class="pc${v?" v"+v:""}" style="display:inline-block;padding:3px 9px;border-radius:8px;margin:2px">${nm} : ${v?v+"/5":"–"}</span>`).join("");
- const axT=G.ax.map(x=>`<tr><td><b>${PID.ax[x.a]}</b><div class="lab">${PID.axd[x.a]}</div></td><td>${x.ev.length?x.ev.map(d=>`${dname(d)} <b>${G.sc[d]}/5</b>`).join(" · "):"–"}</td><td>${G.obj.some(o=>o.a==x.a)?"<b>"+LP.prio+"</b>":x.ev.length?LP.strong:"–"}</td></tr>`).join("");
- if(!G.obj.length)return `<div class="card"><b>${LP.noeval}</b><div class="row" style="margin-top:8px"><button class="btn" data-nv="f">${LP.n1}</button></div></div>`;
- const needs=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):"")}`).join("\n");
- const caps=G.str.length?G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n"):LP.nocap;
+ const axT=G.ax.map(x=>`<tr><td><b>${PID.ax[x.a]}</b><div class="lab">${PID.axd[x.a]}</div></td><td>${x.ev.length?x.ev.map(d=>`${dname(d)} <b>${G.sc[d]?G.sc[d]+"/5":"—"}</b>`).join(" · "):"–"}</td><td>${G.obj.some(o=>o.a==x.a)?"<b>"+LP.prio+"</b>":x.ev.length?LP.strong:"–"}</td></tr>`).join("");
+ if(!G.obj.length&&!jointReport(s).length)return `<div class="card"><b>${LP.noeval}</b><div class="row" style="margin-top:8px"><button class="btn" data-nv="f">${LP.n1}</button></div></div>`;
+ const needsBase=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${(o.sc?LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):""):(LP.lg==="fr"?"Observations du bulletin":"Report card observations"))}`).join("\n");
+ const capsBase=G.str.length?G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n"):LP.nocap;
+ const needs=G.obj.map((o,i)=>{const r=o.report?.[0];const detail=o.sc?LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):""):"";const target=!o.it&&r?(LP.lg==="fr"?"Habileté ciblée : « ":"Targeted skill: “")+r.t+(LP.lg==="fr"?" » (":"” (")+LB[r.v]+").":"";return `${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})`+([detail,target].filter(Boolean).length?"\n   "+[detail,target].filter(Boolean).join(" "):"")}).join("\n");
+ const capLines=G.str.map(o=>"• "+LP.cap(cl(o.t),o.v));const capSeen=new Set(G.str.map(o=>fnorm(cl(o.t))));
+ for(const o of jointReport(s).filter(o=>["A","B"].includes(o.v))){if(capLines.length>=6)break;const k=fnorm(o.t);if(capSeen.has(k))continue;capSeen.add(k);capLines.push("• "+(LP.lg==="fr"?"L’élève ":"The student ")+lc(o.t)+" ("+lc(LB[o.v])+")")}
+ const caps=capLines.join("\n")||LP.nocap;
  const objs=G.obj.map(o=>{const dm=PID.dm[o.d],sup=LP.sup[o.v]||LP.sup[3],mes=o.v>=3?LP.m4:LP.m3;
   const f=G.str.find(z=>z.a==o.a&&(!o.it||z.id!=o.it.id))||G.str.find(z=>!o.it||z.id!=o.it.id);
-  const hab=o.it?LP.fut(cl(o.it.t)):LP.fut0(dname(o.d),dm.sk);
+  const hab=o.it?LP.fut(cl(o.it.t)):o.report?.length?(LP.lg==="fr"?"s’exercera à l’habileté suivante : « ":"will practise the following skill: “")+o.report[0].t+(LP.lg==="fr"?" »":"”"):LP.fut0(dname(o.d),dm.sk);
   return{oT:LP.obj(hab,dm.st,dm.cx,sup,mes,rev),mT:dm.mv.map(x=>"• "+x).join("\n")+"\n\n"+PID.mx.hdr+"\n"+[...(PID.mx[o.d]||[]),...(o.v&&o.v<=2?PID.mx.lo:[]),...((o.d=="ce"||o.d=="cr")&&o.sc<=2?PID.mx.nv:[]),PID.mx.al].map(x=>"• "+x).join("\n")+"\n\n"+(f?"• "+LP.force(cl(f.t))+"\n":"")+"• "+LP.supm(sup)}});
  const cv=G.obj.map((o,i)=>`<table class="cv"><tr><th>${LP.oc} ${i+1} :</th><td>${ta("o"+i,objs[i].oT,2)}</td></tr><tr><th>${LP.mo} :</th><td>${ta("m"+i,objs[i].mT,12)}</td></tr></table>`).join("");
  return `<div class="card noprint"><h2 style="margin:0 0 6px;font-family:Georgia,serif">${LP.pi} · ${esc(s.name)}</h2><p class="lab" style="margin:0 0 10px">${LP.ahint}</p>
@@ -842,7 +863,7 @@ function fiSplit(x){const r=[];String(x||"").split(/\n+/).forEach(l=>{l=l.replac
 function fiPool(s){const items=[];
  try{const NL=PG().nl,pri=FP[P]||[];D.forEach((K,ci)=>{(NL?[cmF(s,ci),cmD(s,ci)]:[cm(s,ci)]).forEach(x=>fiSplit(x).forEach(t=>items.push({t:fiLab(t),b:1,pr:pri[ci]||[]})))})}catch(e){}
  try{const p=pl(s),ov=p.ov,G=planGen(s);let caps="",needs="";
-  if(G.obj.length){needs=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):"")}`).join("\n");caps=G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n")}
+  if(G.obj.length){needs=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${(o.sc?LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):""):(LP.lg==="fr"?"Observations du bulletin":"Report card observations"))}`).join("\n");caps=G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n")}
   const cw=ov["cap|"+LP.lg],bw=ov["bes|"+LP.lg];
   fiSplit(cw!==undefined?cw:"").concat(fiSplit(bw!==undefined?bw:"")).forEach(t=>items.push({t,b:0,pr:[]}));
  }catch(e){}
@@ -855,8 +876,10 @@ function fiPool(s){const items=[];
  return out}
 const fiBil=(s,sp)=>fiNar(s,sp);
 const fiGet=(s,pk,pool)=>{const L=pool[pk]||[];
- if(L.length)return{t:fiPara(s,L.map(o=>o.t)),src:[]};
  const sp=FS[pk],g=sp?fiBil(s,sp):"";
+ const raw=jointReport(s).filter(o=>o.section===pk).map(jointLine);
+ const combined=[g, L.length?fiPara(s,L.map(o=>o.t)):"",...raw].filter(Boolean);
+ if(combined.length)return{t:[...new Set(combined)].join("\n"),src:[]};
  if(g)return{t:g,src:[FI.srcG+" › "+sp.s.map(z=>BF[z[0]].s[z[1]].n).join(", ")]};
  return{t:"",src:[FI.srcB,FI.srcP]}};
 function fiFit(){document.querySelectorAll(".fi textarea").forEach(t=>{t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"})}
@@ -1116,7 +1139,7 @@ d2:(l,q)=>`Challenge: to progress to level ${l}, work on: ${q}.`,
 d1n:q=>`Challenge: continue developing, with the adult’s support: ${q}.`,
 d2n:q=>`Challenge: to explore progressively: ${q}.`,
 d3:"Challenge: maintain current skills and transfer them to new contexts.",
-homeT:"Choose the program",homeP:"Each program has its own students, grids, overall judgment, comment and profile of capacities and supports. The global assessment is available in each program and feeds the profile automatically.",
+homeT:"Choose the program",homeP:"In each program, assessment is based on the competencies and criteria defined by the Ministère de l’Éducation, as well as the competency level scales presented in the Guide de soutien en évaluation des apprentissages (learning assessment support guide). Observation and assessment grids provide the information needed to determine the student’s level of competency development and specify the degree of adult support provided. The approach also complies with our school’s standards and procedures for assessment.",
 pg:{
 caps:{name:"CAPS-I",desc:"Observation grids for competencies C1 to C5 · levels 1 to 5 (3+, 4+, 5+ in communication)",ttl:"Observation grids · CAPS-I",sub:"C1 to C5 · Support provided by the adult"},
 dip:{name:"Educational program for students with a profound intellectual disability",desc:"6 competencies · 4-level scales (1 emerging, 2 moderate, 3 intermediate, 4 established)",ttl:"Profound intellectual disability · Competency level scales",sub:"6 competencies · Support provided by the adult"},
@@ -1383,7 +1406,7 @@ profPrevN:"Score from 1 to 5 (5 = no support needed … 1 = full physical suppor
 src:"assessment",
 profNote:"Global assessment: once completed, it automatically fills the profile cells (“auto · assessment”). For the same dimension, it takes priority over the program grids; a cell chosen by hand takes priority over everything.",
 methT:"How the score is calculated from the global assessment",
-meth:"<ol><li><b>Skills used</b>: each skill is linked to one or more profile dimensions (the link is shown under the skill or next to the sub-domain title). The sub-domains of the assessment have the same names as the profile columns. The Academic domain does not feed the profile.</li><li><b>Ratings</b>: 5 = no support needed · 4 = occasional visual and verbal reminders · 3 = frequent visual and verbal reminders · 2 = partial physical support · 1 = full physical support. A skill without a rating is not counted.</li><li><b>Average</b> = sum of the ratings ÷ number of rated skills in the dimension.</li><li><b>Profile score</b> = average rounded to the nearest level: from .75 up we move to the higher level (3.75 → 4; 4.75 → 5), otherwise we stay at the lower level (3.5 → 3; 3.74 → 3).</li><li>The score should be validated by the team and can be overridden by hand in the profile.</li></ol>",
+meth:"<ol><li><b>Skills used</b>: each skill is linked to one or more profile dimensions (the link is shown under the skill or next to the sub-domain title). The sub-domains of the assessment have the same names as the profile columns. The Academic domain does not feed the profile.</li><li><b>Ratings</b>: 5 = no support needed · 4 = occasional visual and verbal reminders · 3 = frequent visual and verbal reminders · 2 = partial physical support · 1 = full physical support. A skill without a rating is not counted.</li><li><b>Average</b> = sum of the ratings ÷ number of rated skills in the dimension.</li><li><b>Profile score</b> = average rounded to the nearest level: from .75 up we move to the higher level (3.75 → 4; 4.75 → 5), otherwise we stay at the lower level (3.5 → 3; 3.74 → 3).</li><li>The score should be validated by the teacher and can be overridden by hand in the profile.</li></ol>",
 cntL:"Number of skills per dimension",
 noData:"No assessment completed yet.",
 csvH:"Student;Class;Domain;Sub-domain;Skill;Rating;Support level;Profile dimension",fCsv:"global-assessment-"
@@ -1751,16 +1774,33 @@ const bq=(s,o)=>{const v=+(s.bf||{})[o.id];return v>=1&&v<=5?v:0};
 function soScore(s){const a=itsOf("so").map(o=>bq(s,o)).filter(Boolean);if(a.length<3)return 0;const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.max(1,Math.min(5,Math.floor(m+.25+1e-9)))}
 const pl=s=>{s.pl=s.pl||{yr:"",rev:"",ov:{}};s.pl.ov=s.pl.ov||{};return s.pl};
 const cl=t=>clean(t);
+function jointReport(s){
+ const out=[],seen=new Set();
+ D.forEach((K,ci)=>K.L.forEach((it,l)=>it.forEach((x,i)=>{
+  const v=RV(s,ci+"."+l+"."+i);if(!["A","B","C","D"].includes(v))return;
+  const t=T2(x);if(!t)return;const key=fnorm(t)+"|"+v;if(seen.has(key))return;seen.add(key);
+  const tags=String(x[2]||"").split(","),ds=tags.filter(k=>AXD.some(a=>a[1].includes(k)));
+  const pri=FP[P]?.[ci]||[],scores=FK.map(k=>[k,(fnorm(t).match(FRX[k])||[]).length]).sort((a,b)=>b[1]-a[1]);
+  const section=scores[0]?.[1]?scores[0][0]:(pri[0]||"ex");
+  if(!ds.length&&section!=="com"&&FS[section]?.d.length===1)ds.push(FS[section].d[0]);
+  if(!ds.length&&section==="com")ds.push(tags.includes("r")||x[0]===0?"cr":"ce");
+  out.push({t,v,ds,section});
+ })));return out;
+}
+function jointLine(o){return (LP.lg==="fr"?"Bulletin — habileté observée : « ":"Report card — observed skill: “")+o.t+(LP.lg==="fr"?" » (":"” (")+o.v+" — "+LB[o.v]+")."}
+function jointText(s,weak){return jointReport(s).filter(o=>weak?["C","D"].includes(o.v):["A","B"].includes(o.v)).map(jointLine).join("\n")}
 function planGen(s){
  const sc={};PK.forEach(([k])=>sc[k]=(s.pf&&s.pf[k])||auto(s,k));sc.so=soScore(s);
- const ax=AXD.map(([a,ds])=>{const ev=ds.filter(d=>sc[d]>0);return{a,ds,ev,min:ev.length?Math.min(...ev.map(d=>sc[d])):9,avg:ev.length?ev.reduce((x,d)=>x+sc[d],0)/ev.length:9}});
+ const reportOnly=jointReport(s);const priority=d=>sc[d]|| (reportOnly.some(o=>o.ds.includes(d)&&["C","D"].includes(o.v))?3:reportOnly.some(o=>o.ds.includes(d))?4:0);
+ const ax=AXD.map(([a,ds])=>{const ev=ds.filter(d=>priority(d)>0);return{a,ds,ev,min:ev.length?Math.min(...ev.map(priority)):9,avg:ev.length?ev.reduce((x,d)=>x+priority(d),0)/ev.length:9}});
  const rk=ax.filter(x=>x.ev.length).sort((x,y)=>x.min-y.min||x.avg-y.avg);
  const ch=rk.filter(x=>x.min<=3).slice(0,3);
  rk.forEach(x=>{if(ch.length<2&&!ch.includes(x))ch.push(x)});
- const cd=k=>itsOf(k).filter(o=>{const v=bq(s,o);return v&&v<=3}).length;
- const obj=ch.map(x=>{const d=[...x.ev].sort((p,q)=>sc[p]-sc[q]||cd(q)-cd(p))[0],L2=itsOf(d);
+ const report=jointReport(s);
+ const cd=k=>itsOf(k).filter(o=>{const v=bq(s,o);return v&&v<=3}).length+report.filter(o=>o.ds.includes(k)&&["C","D"].includes(o.v)).length;
+ const obj=ch.map(x=>{const d=[...x.ev].sort((p,q)=>priority(p)-priority(q)||cd(q)-cd(p))[0],L2=itsOf(d);
   const pick=[3,2,1,4].map(n=>L2.find(o=>bq(s,o)==n)).find(Boolean)||null;
-  return{a:x.a,d,sc:sc[d],it:pick,v:pick?bq(s,pick):0}});
+  return{a:x.a,d,sc:sc[d],it:pick,v:pick?bq(s,pick):0,report:report.filter(o=>o.ds.includes(d)&&["C","D"].includes(o.v))}});
  const co=obj.map(o=>o.a),st=[],seen={};
  [...PK.map(p=>p[0]),"so"].forEach(k=>{const a=AXD.find(z=>z[1].includes(k))[0];itsOf(k).filter(o=>bq(s,o)>=4).slice(-2).forEach(o=>{if(!seen[o.id]){seen[o.id]=1;st.push({...o,v:bq(s,o),d:k,a})}})});
  st.sort((p,q)=>(co.includes(p.a)?0:1)-(co.includes(q.a)?0:1)||q.v-p.v);
@@ -1770,13 +1810,17 @@ function piView(s){const p=pl(s),G=planGen(s),ov=p.ov,yr=p.yr||(S.pi&&S.pi.year)
  const ta=(k,a,min)=>{const v=ef(k,a);return `<textarea data-ov="${k}" rows="${Math.max(min||3,Math.ceil(v.length/80)+(v.match(/\n/g)||[]).length+1)}">${esc(v)}</textarea>`};
  const rev=p.rev?PID.revw+" ("+p.rev+")":PID.revw;
  const chips=PK.concat([["so",PID.so]]).map(([k,nm])=>[nm,G.sc[k]]).map(([nm,v])=>`<span class="pc${v?" v"+v:""}" style="display:inline-block;padding:3px 9px;border-radius:8px;margin:2px">${nm} : ${v?v+"/5":"–"}</span>`).join("");
- const axT=G.ax.map(x=>`<tr><td><b>${PID.ax[x.a]}</b><div class="lab">${PID.axd[x.a]}</div></td><td>${x.ev.length?x.ev.map(d=>`${dname(d)} <b>${G.sc[d]}/5</b>`).join(" · "):"–"}</td><td>${G.obj.some(o=>o.a==x.a)?"<b>"+LP.prio+"</b>":x.ev.length?LP.strong:"–"}</td></tr>`).join("");
- if(!G.obj.length)return `<div class="card"><b>${LP.noeval}</b><div class="row" style="margin-top:8px"><button class="btn" data-nv="f">${LP.n1}</button></div></div>`;
- const needs=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):"")}`).join("\n");
- const caps=G.str.length?G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n"):LP.nocap;
+ const axT=G.ax.map(x=>`<tr><td><b>${PID.ax[x.a]}</b><div class="lab">${PID.axd[x.a]}</div></td><td>${x.ev.length?x.ev.map(d=>`${dname(d)} <b>${G.sc[d]?G.sc[d]+"/5":"—"}</b>`).join(" · "):"–"}</td><td>${G.obj.some(o=>o.a==x.a)?"<b>"+LP.prio+"</b>":x.ev.length?LP.strong:"–"}</td></tr>`).join("");
+ if(!G.obj.length&&!jointReport(s).length)return `<div class="card"><b>${LP.noeval}</b><div class="row" style="margin-top:8px"><button class="btn" data-nv="f">${LP.n1}</button></div></div>`;
+ const needsBase=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${(o.sc?LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):""):(LP.lg==="fr"?"Observations du bulletin":"Report card observations"))}`).join("\n");
+ const capsBase=G.str.length?G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n"):LP.nocap;
+ const needs=G.obj.map((o,i)=>{const r=o.report?.[0];const detail=o.sc?LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):""):"";const target=!o.it&&r?(LP.lg==="fr"?"Habileté ciblée : « ":"Targeted skill: “")+r.t+(LP.lg==="fr"?" » (":"” (")+LB[r.v]+").":"";return `${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})`+([detail,target].filter(Boolean).length?"\n   "+[detail,target].filter(Boolean).join(" "):"")}).join("\n");
+ const capLines=G.str.map(o=>"• "+LP.cap(cl(o.t),o.v));const capSeen=new Set(G.str.map(o=>fnorm(cl(o.t))));
+ for(const o of jointReport(s).filter(o=>["A","B"].includes(o.v))){if(capLines.length>=6)break;const k=fnorm(o.t);if(capSeen.has(k))continue;capSeen.add(k);capLines.push("• "+(LP.lg==="fr"?"L’élève ":"The student ")+lc(o.t)+" ("+lc(LB[o.v])+")")}
+ const caps=capLines.join("\n")||LP.nocap;
  const objs=G.obj.map(o=>{const dm=PID.dm[o.d],sup=LP.sup[o.v]||LP.sup[3],mes=o.v>=3?LP.m4:LP.m3;
   const f=G.str.find(z=>z.a==o.a&&(!o.it||z.id!=o.it.id))||G.str.find(z=>!o.it||z.id!=o.it.id);
-  const hab=o.it?LP.fut(cl(o.it.t)):LP.fut0(dname(o.d),dm.sk);
+  const hab=o.it?LP.fut(cl(o.it.t)):o.report?.length?(LP.lg==="fr"?"s’exercera à l’habileté suivante : « ":"will practise the following skill: “")+o.report[0].t+(LP.lg==="fr"?" »":"”"):LP.fut0(dname(o.d),dm.sk);
   return{oT:LP.obj(hab,dm.st,dm.cx,sup,mes,rev),mT:dm.mv.map(x=>"• "+x).join("\n")+"\n\n"+PID.mx.hdr+"\n"+[...(PID.mx[o.d]||[]),...(o.v&&o.v<=2?PID.mx.lo:[]),...((o.d=="ce"||o.d=="cr")&&o.sc<=2?PID.mx.nv:[]),PID.mx.al].map(x=>"• "+x).join("\n")+"\n\n"+(f?"• "+LP.force(cl(f.t))+"\n":"")+"• "+LP.supm(sup)}});
  const cv=G.obj.map((o,i)=>`<table class="cv"><tr><th>${LP.oc} ${i+1} :</th><td>${ta("o"+i,objs[i].oT,2)}</td></tr><tr><th>${LP.mo} :</th><td>${ta("m"+i,objs[i].mT,12)}</td></tr></table>`).join("");
  return `<div class="card noprint"><h2 style="margin:0 0 6px;font-family:Georgia,serif">${LP.pi} · ${esc(s.name)}</h2><p class="lab" style="margin:0 0 10px">${LP.ahint}</p>
@@ -1814,7 +1858,7 @@ function fiSplit(x){const r=[];String(x||"").split(/\n+/).forEach(l=>{l=l.replac
 function fiPool(s){const items=[];
  try{const NL=PG().nl,pri=FP[P]||[];D.forEach((K,ci)=>{(NL?[cmF(s,ci),cmD(s,ci)]:[cm(s,ci)]).forEach(x=>fiSplit(x).forEach(t=>items.push({t:fiLab(t),b:1,pr:pri[ci]||[]})))})}catch(e){}
  try{const p=pl(s),ov=p.ov,G=planGen(s);let caps="",needs="";
-  if(G.obj.length){needs=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):"")}`).join("\n");caps=G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n")}
+  if(G.obj.length){needs=G.obj.map((o,i)=>`${i+1}. ${PID.dm[o.d].n} (${PID.ax[o.a]})\n   ${(o.sc?LP.why(dname(o.d),o.sc,o.v,o.it?cl(o.it.t):""):(LP.lg==="fr"?"Observations du bulletin":"Report card observations"))}`).join("\n");caps=G.str.map(o=>"• "+LP.cap(cl(o.t),o.v)).join("\n")}
   const cw=ov["cap|"+LP.lg],bw=ov["bes|"+LP.lg];
   fiSplit(cw!==undefined?cw:"").concat(fiSplit(bw!==undefined?bw:"")).forEach(t=>items.push({t,b:0,pr:[]}));
  }catch(e){}
@@ -1827,8 +1871,10 @@ function fiPool(s){const items=[];
  return out}
 const fiBil=(s,sp)=>fiNar(s,sp);
 const fiGet=(s,pk,pool)=>{const L=pool[pk]||[];
- if(L.length)return{t:fiPara(s,L.map(o=>o.t)),src:[]};
  const sp=FS[pk],g=sp?fiBil(s,sp):"";
+ const raw=jointReport(s).filter(o=>o.section===pk).map(jointLine);
+ const combined=[g, L.length?fiPara(s,L.map(o=>o.t)):"",...raw].filter(Boolean);
+ if(combined.length)return{t:[...new Set(combined)].join("\n"),src:[]};
  if(g)return{t:g,src:[FI.srcG+" › "+sp.s.map(z=>BF[z[0]].s[z[1]].n).join(", ")]};
  return{t:"",src:[FI.srcB,FI.srcP]}};
 function fiFit(){document.querySelectorAll(".fi textarea").forEach(t=>{t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"})}
